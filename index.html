@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MatCalories 🇲🇾</title>
   <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: #030712; color: #f8fafc; margin: 0; display: flex; justify-content: center; }
@@ -29,6 +30,7 @@
     button { background: #0284c7; font-weight: 600; border: none; cursor: pointer; }
     button.grn { background: #059669; }
     button.sec { background: #1f2937; text-align: left; }
+    button.pick { background: #1f2937; border: 1px solid #334155; text-align: center; font-weight: 600; }
     .xs { width: auto; padding: 4px 10px; font-size: 11px; margin: 0; background: #1f2937; }
     .del { width: auto; padding: 2px 7px; margin-left: 6px; background: #7f1d1d; font-size: 11px; border-radius: 6px; }
     .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -45,7 +47,7 @@
 </head>
 <body>
   <div class="phone">
-    <div class="top"><div class="brand"><img src="logo.png" class="logo" /><h1>MatCalories</h1></div><span class="pill">v1.0 Live</span></div>
+    <div class="top"><div class="brand"><img src="logo.png" class="logo" /><h1>MatCalories</h1></div><span class="pill">v1.1 Live</span></div>
 
     <div id="t-scan" class="tab on">
       <div class="card">
@@ -62,7 +64,12 @@
 
       <div class="card">
         <h2>📸 AI Malaysian Food Scanner</h2>
-        <input type="file" id="photo" accept="image/*" />
+        <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none" />
+        <input type="file" id="galIn" accept="image/*" style="display:none" />
+        <div class="g2">
+          <button type="button" class="pick" onclick="document.getElementById('camIn').click()">📷 Take Photo</button>
+          <button type="button" class="pick" onclick="document.getElementById('galIn').click()">🖼️ Gallery</button>
+        </div>
         <img id="prev" class="prev" />
         <input type="text" id="note" placeholder="Optional details (e.g., kurang manis, 1.5 senduk nasi)" />
         <div class="chips">
@@ -77,7 +84,6 @@
 
       <div class="card"><h2>🍽️ Today's Food Log</h2><div id="fLog" class="muted">No meals yet.</div></div>
     </div>
-
     <div id="t-meals" class="tab">
       <div class="card">
         <h2>💸 Budget &lt;RM10 Meal Helper</h2>
@@ -125,6 +131,7 @@
   <script>
     let s = JSON.parse(localStorage.getItem("mc_v1")) || { g: { c: 2000, p: 120, cb: 230, f: 65 }, f: [], w: [] };
     let chips = [];
+    let pickedFile = null;
 
     function go(id, b) {
       document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
@@ -137,13 +144,17 @@
       chips = chips.includes(t) ? chips.filter(x => x !== t) : chips.concat(t);
     }
     function save() { localStorage.setItem("mc_v1", JSON.stringify(s)); draw(); }
-    document.getElementById("photo").onchange = e => {
+    function handlePick(e) {
       if (e.target.files.length) {
+        pickedFile = e.target.files.item(0);
         const p = document.getElementById("prev");
-        p.src = URL.createObjectURL(e.target.files.item(0));
+        p.src = URL.createObjectURL(pickedFile);
         p.style.display = "block";
       }
-    };
+    }
+    document.getElementById("camIn").onchange = handlePick;
+    document.getElementById("galIn").onchange = handlePick;
+
     function addF(n, c, p, cb = 0, f = 0) { s.f.push({ n, c, p, cb, f }); save(); }
     function delF(i) { s.f.splice(i, 1); save(); }
     function resetDay() { if (confirm("Reset today?")) { s.f = []; s.w = []; save(); } }
@@ -177,18 +188,18 @@
       document.getElementById("wLog").innerHTML = s.w.length ? s.w.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.d} <button class="del" onclick="delW(${i})">×</button></span></div>`).join("") : "No workouts yet.";
     }
     async function scan() {
-      const fl = document.getElementById("photo").files, st = document.getElementById("st");
+      const st = document.getElementById("st");
       const extra = [document.getElementById("note").value.trim()].concat(chips).filter(Boolean).join(", ");
-      if (!fl.length) { st.innerText = "⚠️ Choose a food photo first!"; return; }
+      if (!pickedFile) { st.innerText = "⚠️ Take a photo or pick from gallery first!"; return; }
       st.innerText = "⏳ Scanning Malaysian meal...";
-      const file = fl.item(0), r = new FileReader();
+      const r = new FileReader();
       r.onloadend = async () => {
         try {
           const payload = {
             contents: [{
               parts: [
                 { text: `Identify Malaysian meal with user notes: "${extra || 'normal'}". Return ONLY JSON: {"name":"...","calories":0,"protein":0,"carbs":0,"fat":0}` },
-                { inline_data: { mime_type: file.type || "image/png", data: r.result.split(",").pop() } }
+                { inline_data: { mime_type: pickedFile.type || "image/png", data: r.result.split(",").pop() } }
               ]
             }]
           };
@@ -205,7 +216,7 @@
           st.innerText = `✅ Added ${m.name} (${m.calories} kcal, ${m.protein}g P)`;
         } catch (e) { st.innerText = "❌ " + e.message; }
       };
-      r.readAsDataURL(file);
+      r.readAsDataURL(pickedFile);
     }
     async function budget() {
       const b = document.getElementById("bBox");
@@ -234,4 +245,3 @@
   </script>
 </body>
 </html>
-
