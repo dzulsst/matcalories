@@ -128,10 +128,10 @@
     </div>
   </div>
 
-  <script>
+    <script>
     let s = JSON.parse(localStorage.getItem("mc_v1")) || { g: { c: 2000, p: 120, cb: 230, f: 65 }, f: [], w: [] };
     let chips = [];
-    let pickedFile = null;
+    let smallBase64 = null;
 
     function go(id, b) {
       document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
@@ -145,12 +145,22 @@
     }
     function save() { localStorage.setItem("mc_v1", JSON.stringify(s)); draw(); }
     function handlePick(e) {
-      if (e.target.files.length) {
-        pickedFile = e.target.files.item(0);
+      if (!e.target.files.length) return;
+      const file = e.target.files.item(0);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(800 / img.width, 1);
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+        smallBase64 = dataUrl.split(",").pop();
         const p = document.getElementById("prev");
-        p.src = URL.createObjectURL(pickedFile);
+        p.src = dataUrl;
         p.style.display = "block";
-      }
+      };
+      img.src = URL.createObjectURL(file);
     }
     document.getElementById("camIn").onchange = handlePick;
     document.getElementById("galIn").onchange = handlePick;
@@ -190,33 +200,33 @@
     async function scan() {
       const st = document.getElementById("st");
       const extra = [document.getElementById("note").value.trim()].concat(chips).filter(Boolean).join(", ");
-      if (!pickedFile) { st.innerText = "⚠️ Take a photo or pick from gallery first!"; return; }
+      if (!smallBase64) { st.innerText = "⚠️ Take a photo or pick from gallery first!"; return; }
       st.innerText = "⏳ Scanning Malaysian meal...";
-      const r = new FileReader();
-      r.onloadend = async () => {
-        try {
-          const payload = {
-            contents: [{
-              parts: [
-                { text: `Identify Malaysian meal with user notes: "${extra || 'normal'}". Return ONLY JSON: {"name":"...","calories":0,"protein":0,"carbs":0,"fat":0}` },
-                { inline_data: { mime_type: pickedFile.type || "image/png", data: r.result.split(",").pop() } }
-              ]
-            }]
-          };
-          const res = await fetch("/api/gemini", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          const d = await res.json();
-          if (!res.ok) { st.innerText = "❌ " + (d.error?.message || d.error || res.status); return; }
-          const raw = d.candidates.at(0).content.parts.at(0).text.replace(/```json|```/g, "").trim();
-          const m = JSON.parse(raw);
-          addF(m.name, +m.calories || 0, +m.protein || 0, +m.carbs || 0, +m.fat || 0);
-          st.innerText = `✅ Added ${m.name} (${m.calories} kcal, ${m.protein}g P)`;
-        } catch (e) { st.innerText = "❌ " + e.message; }
-      };
-      r.readAsDataURL(pickedFile);
+      try {
+        const payload = {
+          contents: [{
+            parts: [
+              { text: `Identify Malaysian meal with user notes: "${extra || 'normal'}". Return ONLY JSON: {"name":"...","calories":0,"protein":0,"carbs":0,"fat":0}` },
+              { inline_data: { mime_type: "image/jpeg", data: smallBase64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        };
+        const res = await fetch("/api/gemini", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const txt = await res.text();
+        let d;
+        try { d = JSON.parse(txt); } catch { st.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+        if (!res.ok) { st.innerText = "❌ " + (d.error?.message || d.error || res.status); return; }
+        const raw = d.candidates.at(0).content.parts.at(0).text;
+        const jsonMatch = raw.match(/\{[\s\S]*\}/);
+        const m = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+        addF(m.name, +m.calories || 0, +m.protein || 0, +m.carbs || 0, +m.fat || 0);
+        st.innerText = `✅ Added ${m.name} (${m.calories} kcal, ${m.protein}g P)`;
+      } catch (e) { st.innerText = "❌ " + e.message; }
     }
     async function budget() {
       const b = document.getElementById("bBox");
@@ -237,7 +247,9 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        const d = await res.json();
+        const txt = await res.text();
+        let d;
+        try { d = JSON.parse(txt); } catch { b.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
         b.innerText = res.ok ? d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
       } catch (e) { b.innerText = "❌ " + e.message; }
     }
