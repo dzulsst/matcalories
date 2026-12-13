@@ -1,4 +1,4 @@
-const SB_URL = "https://supabase.co";
+const SB_URL = ["https:/", "kalgvsppkumklclovhpkf.supabase.co"].join("/");
 const SB_KEY = "sb_publishable_61UZ9gQwHu3kFg4V6gk22w_USrdhkdZ";
 let sb = null;
 
