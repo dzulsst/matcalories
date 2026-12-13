@@ -1,0 +1,171 @@
+const todayStr = new Date().toISOString().slice(0, 10);
+let s = JSON.parse(localStorage.getItem("mc_v15")) || {
+  lang: "en", streak: 1, lastDate: todayStr, scanDate: todayStr, scansUsed: 0,
+  water: 0, waterGoal: 2500, profile: { w: 65, tw: 60, h: 172, a: 17, g: "male", act: 1.55, gl: "cut" },
+  aiPlan: "", g: { c: 2000, p: 120, cb: 230, f: 65 }, f: [], w: []
+};
+if (!s.profile) s.profile = { w: 65, tw: 60, h: 172, a: 17, g: "male", act: 1.55, gl: "cut" };
+if (!s.waterGoal) s.waterGoal = Math.round(s.profile.w * 35);
+if (s.scanDate !== todayStr) { s.scanDate = todayStr; s.scansUsed = 0; }
+if (s.lastDate !== todayStr) {
+  const diff = (new Date(todayStr) - new Date(s.lastDate)) / 86400000;
+  s.streak = diff === 1 ? (s.streak || 1) + 1 : 1;
+  s.lastDate = todayStr;
+}
+
+const i18n = {
+  en: { desc: "Standard international fitness terms & clear English coaching.", sum: "Today's Summary", rst: "Reset", carb: "Carbs", fat: "Fat", wat: "💧 Water Intake", scn: "📸 AI Food Scanner", cam: "📷 Take Photo", gal: "🖼️ Gallery", goBtn: "Scan Meal with MatCalories AI", log: "🍽️ Today's Food Log", bdg: "💸 Budget <RM10 Meal Helper", bdgBtn: "Suggest 3 Meals Under RM10", qk: "⚡ Quick Tap Malaysian Staples", wrk: "💪 Workout Log", gl: "🎯 Body Profile & AI Plan", tone: "Clear English" },
+  bm: { desc: "Antaramuka Bahasa Melayu penuh & nasihat pemakanan tempatan.", sum: "Ringkasan Hari Ini", rst: "Set Semula", carb: "Karbohidrat", fat: "Lemak", wat: "💧 Pengambilan Air", scn: "📸 Pengimbas Makanan AI", cam: "📷 Ambil Gambar", gal: "🖼️ Galeri", goBtn: "Imbas Makanan Dengan AI", log: "🍽️ Log Makanan Hari Ini", bdg: "💸 Cadangan Bajet <RM10", bdgBtn: "Cadang 3 Menu Bawah RM10", qk: "⚡ Menu Pantas Malaysia", wrk: "💪 Log Senaman", gl: "🎯 Profil Badan & Pelan AI", tone: "Bahasa Melayu" },
+  mg: { desc: "Chill Malaysian gym-bro vibe (lah, steady, padu) for labels & AI coach.", sum: "Today's Macro Check", rst: "Reset Lah", carb: "Carbs", fat: "Fat / Minyak", wat: "💧 Water Check (Minum Air)", scn: "📸 Snap Your Makan", cam: "📷 Snap Photo", gal: "🖼️ From Gallery", goBtn: "Kira Calories Sekarang!", log: "🍽️ What You Makan Today", bdg: "💸 Bajet <RM10 Makan Helper", bdgBtn: "Suggest 3 Lauk Under RM10", qk: "⚡ Tap-Tap Lauk Malaysia", wrk: "💪 Gym / Workout Log", gl: "🎯 Body Profile & AI Coach", tone: "casual Malaysian Manglish (using words like lah, steady, bro, padu)" }
+};
+
+let chips = [], smallBase64 = null;
+["wIn:w", "twIn:tw", "hIn:h", "aIn:a", "gIn:g", "actIn:act", "goalIn:gl"].forEach(pair => {
+  const [id, k] = pair.split(":"); document.getElementById(id).value = s.profile[k];
+});
+document.getElementById("waterGoalIn").value = s.waterGoal;
+
+function setLang(code) { s.lang = code; save(); }
+function openSettings() { go("set", document.getElementById("navSet")); }
+function updateWaterGoal() { s.waterGoal = Math.max(500, +document.getElementById("waterGoalIn").value || 2500); save(); }
+
+function applyLang() {
+  const code = s.lang || "en", t = i18n[code];
+  ["en", "bm", "mg"].forEach(k => document.getElementById("seg-" + k).classList.toggle("active", k === code));
+  document.getElementById("langDesc").innerText = t.desc;
+  document.getElementById("lblSummary").innerText = t.sum; document.getElementById("btnReset").innerText = t.rst;
+  document.getElementById("lblCarb").innerText = t.carb; document.getElementById("lblFat").innerText = t.fat;
+  document.getElementById("lblWater").innerText = t.wat; document.getElementById("lblScan").innerText = t.scn;
+  document.getElementById("btnCam").innerText = t.cam; document.getElementById("btnGal").innerText = t.gal;
+  document.getElementById("btnScan").innerText = t.goBtn; document.getElementById("lblLog").innerText = t.log;
+  document.getElementById("lblBudget").innerText = t.bdg; document.getElementById("btnBudget").innerText = t.bdgBtn;
+  document.getElementById("lblQuick").innerText = t.qk; document.getElementById("lblWork").innerText = t.wrk;
+  document.getElementById("lblGoal").innerText = t.gl;
+}
+function go(id, b) {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(".nav button").forEach(x => x.classList.remove("on"));
+  document.getElementById("t-" + id).classList.add("on"); b.classList.add("on");
+}
+function chip(el, t) { el.classList.toggle("on"); chips = chips.includes(t) ? chips.filter(x => x !== t) : chips.concat(t); }
+function save() { localStorage.setItem("mc_v15", JSON.stringify(s)); draw(); }
+function addWater(ml) { s.water = (s.water || 0) + ml; save(); }
+function handlePick(e) {
+  if (!e.target.files.length) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(800 / img.width, 1), canvas = document.createElement("canvas");
+    canvas.width = img.width * scale; canvas.height = img.height * scale;
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+    smallBase64 = dataUrl.split(",").pop();
+    const p = document.getElementById("prev"); p.src = dataUrl; p.style.display = "block";
+  };
+  img.src = URL.createObjectURL(e.target.files.item(0));
+}
+document.getElementById("camIn").onchange = handlePick;
+document.getElementById("galIn").onchange = handlePick;
+
+function addF(n, c, p, cb = 0, f = 0) { s.f.push({ n, c, p, cb, f }); save(); }
+function editF(i) {
+  const newC = prompt(`Edit calories for ${s.f[i].n}:`, s.f[i].c); if (newC === null) return;
+  const newP = prompt(`Edit protein (g) for ${s.f[i].n}:`, s.f[i].p); if (newP === null) return;
+  s.f[i].c = Math.max(0, +newC || 0); s.f[i].p = Math.max(0, +newP || 0); save();
+}
+function delF(i) { s.f.splice(i, 1); save(); }
+function resetDay() { if (confirm("Reset today's food, water & workouts?")) { s.f = []; s.w = []; s.water = 0; save(); } }
+function addW() {
+  const n = document.getElementById("exN").value.trim(), d = document.getElementById("exD").value.trim();
+  if (n && d) { s.w.push({ n, d }); document.getElementById("exN").value = ""; document.getElementById("exD").value = ""; save(); }
+}
+function delW(i) { s.w.splice(i, 1); save(); }
+function updateMetricsUI() {
+  const { w, tw, h, a, g, act, gl } = s.profile;
+  const bmi = (w / ((h / 100) ** 2)).toFixed(1);
+  const bmiCat = bmi < 18.5 ? "Underweight" : bmi < 23 ? "Healthy (Asian)" : bmi < 27.5 ? "Overweight" : "Obese";
+  const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
+  const diffKg = Math.abs(w - tw);
+  document.getElementById("bmiVal").innerText = bmi; document.getElementById("bmiCat").innerText = bmiCat;
+  document.getElementById("tdeeVal").innerText = tdee + " kcal";
+  document.getElementById("etaVal").innerText = gl === "maintain" || diffKg === 0 ? "Ongoing" : `~${Math.max(1, Math.round(diffKg / 0.45))} wks`;
+  if (s.aiPlan) { const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = s.aiPlan; }
+}
+
+async function generateAIPlan() {
+  const w = +document.getElementById("wIn").value || 65, tw = +document.getElementById("twIn").value || w;
+  const h = +document.getElementById("hIn").value || 172, a = +document.getElementById("aIn").value || 17;
+  const g = document.getElementById("gIn").value, act = +document.getElementById("actIn").value || 1.55, gl = document.getElementById("goalIn").value;
+  s.profile = { w, tw, h, a, g, act, gl };
+  const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
+  let cal = gl === "cut" ? Math.max(g === "male" ? 1500 : 1200, tdee - 400) : gl === "bulk" ? tdee + 300 : tdee;
+  const p = Math.round(w * 1.8), f = Math.round((cal * 0.25) / 9), cb = Math.max(50, Math.round((cal - p * 4 - f * 9) / 4));
+  s.g = { c: cal, p, cb, f }; s.waterGoal = Math.round(w * 35); document.getElementById("waterGoalIn").value = s.waterGoal; save();
+  const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = "⏳ MatCalories AI is building your personalized Malaysian nutrition plan...";
+  try {
+    const tone = i18n[s.lang || "en"].tone;
+    const res = await fetch("/api/gemini", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: `You are MatCalories AI Coach replying in ${tone}. User: ${a}yo ${g}, ${h}cm, ${w}kg -> ${tw}kg (${gl}), maintenance ${tdee} kcal, daily target ${cal} kcal (${p}g P, ${cb}g C, ${f}g F), water ${s.waterGoal}ml. Give a crisp 4-bullet Malaysian nutrition strategy using local foods (ayam, telur, ikan, tempeh, mamak/warung swaps).` }] }] })
+    });
+    const txt = await res.text(); let d; try { d = JSON.parse(txt); } catch { box.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+    s.aiPlan = res.ok ? `🎯 Daily Target: ${cal} kcal (${p}g P • ${cb}g C • ${f}g F)\n\n` + d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
+    save();
+  } catch (e) { box.innerText = "❌ " + e.message; }
+}
+
+function draw() {
+  applyLang(); updateMetricsUI();
+  let c = 0, p = 0, cb = 0, f = 0; s.f.forEach(x => { c += x.c; p += x.p; cb += x.cb; f += x.f; });
+  document.getElementById("streakPill").innerText = `🔥 ${s.streak || 1}d`;
+  document.getElementById("scanLeft").innerText = `${Math.max(0, 3 - (s.scansUsed || 0))}/3 scans left`;
+  document.getElementById("cal").innerText = c; document.getElementById("calG").innerText = "/ " + s.g.c;
+  document.getElementById("pro").innerText = `${p} / ${s.g.p}g`; document.getElementById("carb").innerText = `${cb} / ${s.g.cb}g`;
+  document.getElementById("fat").innerText = `${f} / ${s.g.f}g`;
+  document.getElementById("ring").style.setProperty("--pct", Math.min((c / s.g.c) * 360, 360) + "deg");
+  const wg = s.waterGoal || 2500;
+  document.getElementById("waterTxt").innerText = `${s.water || 0} / ${wg} ml`;
+  document.getElementById("wFill").style.width = Math.min(((s.water || 0) / wg) * 100, 100) + "%";
+  document.getElementById("rem").innerText = `Remaining: ${Math.max(0, s.g.c - c)} kcal • ${Math.max(0, s.g.p - p)}g P`;
+  document.getElementById("fLog").innerHTML = s.f.length ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("") : "No meals yet.";
+  document.getElementById("wLog").innerHTML = s.w.length ? s.w.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.d} <button class="del" onclick="delW(${i})">×</button></span></div>`).join("") : "No workouts yet.";
+}
+
+async function scan() {
+  const st = document.getElementById("st");
+  if ((s.scansUsed || 0) >= 3) { st.innerText = "⚠️ Daily limit reached (3/3 scans used today)."; return; }
+  const extra = [document.getElementById("note").value.trim()].concat(chips).filter(Boolean).join(", ");
+  if (!smallBase64) { st.innerText = "⚠️ Take a photo or pick from gallery first!"; return; }
+  st.innerText = "⏳ Analyzing meal...";
+  try {
+    const tone = i18n[s.lang || "en"].tone;
+    const res = await fetch("/api/gemini", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `Expert Malaysian dietitian (MyFCD) replying in ${tone}. Analyze meal & notes: "${extra || 'standard hawker serving'}". Do NOT underestimate hidden oil, santan, sugar, or large portions. Return ONLY JSON: {"name":"Dish Name","details":"short breakdown in ${tone}","calories":0,"protein":0,"carbs":0,"fat":0}` }, { inline_data: { mime_type: "image/jpeg", data: smallBase64 } }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      })
+    });
+    const txt = await res.text(); let d; try { d = JSON.parse(txt); } catch { st.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+    if (!res.ok) { st.innerText = "❌ " + (d.error?.message || d.error || res.status); return; }
+    const raw = d.candidates.at(0).content.parts.at(0).text;
+    const m = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    s.scansUsed = (s.scansUsed || 0) + 1;
+    addF(m.name, +m.calories || 0, +m.protein || 0, +m.carbs || 0, +m.fat || 0);
+    st.innerText = `✅ Added ${m.name} (${m.calories} kcal, ${m.protein}g P) — ${m.details || ''}`;
+  } catch (e) { st.innerText = "❌ " + e.message; }
+}
+
+async function budget() {
+  const b = document.getElementById("bBox"); let c = 0, p = 0; s.f.forEach(x => { c += x.c; p += x.p; });
+  b.style.display = "block"; b.innerText = "⏳ Finding <RM10 meals...";
+  try {
+    const tone = i18n[s.lang || "en"].tone;
+    const res = await fetch("/api/gemini", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: `Malaysian fitness coach replying in ${tone}: user has ${Math.max(150, s.g.c - c)} kcal & ${Math.max(10, s.g.p - p)}g P left. Give 3 realistic Malaysian meals under RM10 (mamak/chap fan/KK Mart) with price, kcal, and protein.` }] }] })
+    });
+    const txt = await res.text(); let d; try { d = JSON.parse(txt); } catch { b.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+    b.innerText = res.ok ? d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
+  } catch (e) { b.innerText = "❌ " + e.message; }
+}
+draw();
