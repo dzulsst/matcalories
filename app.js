@@ -201,3 +201,58 @@ async function budget() {
   } catch (e) { b.innerText = "❌ " + e.message; }
 }
 draw();
+let timerInt = null;
+function startTimer(sec) {
+  clearInterval(timerInt);
+  let left = sec;
+  const disp = document.getElementById("timerDisplay");
+  const tick = () => {
+    const m = String(Math.floor(left / 60)).padStart(2, "0");
+    const sc = String(left % 60).padStart(2, "0");
+    disp.innerText = `${m}:${sc}`;
+    if (left <= 0) {
+      clearInterval(timerInt);
+      disp.innerText = "DONE! 🔥";
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
+    left--;
+  };
+  tick();
+  timerInt = setInterval(tick, 1000);
+}
+function stopTimer() {
+  clearInterval(timerInt);
+  document.getElementById("timerDisplay").innerText = "01:30";
+}
+function quickEx(n, d) {
+  s.w.push({ n, d });
+  save();
+}
+async function genWorkout() {
+  const box = document.getElementById("aiWorkList");
+  const loc = document.getElementById("wLoc").value;
+  const focus = document.getElementById("wFocus").value;
+  box.innerHTML = `<div class="muted">⏳ Building your ${focus} routine...</div>`;
+  try {
+    const tone = i18n[s.lang || "en"].tone;
+    const res = await fetch("/api/gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `You are a Malaysian fitness coach replying in ${tone}. Create a 4-exercise ${focus} workout for ${loc}. Return ONLY valid JSON array: [{"name":"Exercise Name","sets":"3x12 • 60s rest"}]`
+          }]
+        }],
+        generationConfig: { responseMimeType: "application/json" }
+      })
+    });
+    const txt = await res.text();
+    let d;
+    try { d = JSON.parse(txt); } catch { box.innerHTML = `<div class="st">❌ Server error: ${txt.slice(0, 60)}</div>`; return; }
+    if (!res.ok) { box.innerHTML = `<div class="st">❌ ${d.error?.message || d.error || res.status}</div>`; return; }
+    const raw = d.candidates.at(0).content.parts.at(0).text;
+    const list = JSON.parse(raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1));
+    box.innerHTML = list.map(ex => `<div class="item"><div><b>${ex.name}</b><div class="muted">${ex.sets}</div></div><button class="act" onclick="quickEx('${ex.name.replace(/'/g, "")}','${ex.sets.replace(/'/g, "")}')">+ Log</button></div>`).join("");
+  } catch (e) { box.innerHTML = `<div class="st">❌ ${e.message}</div>`; }
+}

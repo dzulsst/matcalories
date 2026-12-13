@@ -80,15 +80,43 @@
       </div>
     </div>
 
-    <div id="t-work" class="tab">
+        <div id="t-work" class="tab">
       <div class="card">
-        <h2 id="lblWork">💪 Workout Log</h2>
-        <div class="field"><input id="exN" placeholder="Exercise (e.g., Bench Press)" /></div>
-        <div class="field"><input id="exD" placeholder="Sets x Reps (e.g., 3x12 @ 40kg)" /></div>
+        <div class="row"><h2>⏱️ Rest Timer</h2><span class="pill" id="timerDisplay" style="color:#38bdf8;font-size:14px;">01:30</span></div>
+        <div class="g3">
+          <button type="button" class="pick" onclick="startTimer(60)">60s</button>
+          <button type="button" class="pick" onclick="startTimer(90)">90s</button>
+          <button type="button" class="pick" onclick="stopTimer()">Stop</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🤖 AI Workout Generator</h2>
+        <div class="g2">
+          <div class="field"><label>Equipment</label><select id="wLoc"><option value="Commercial Gym">Gym (Full Equipment)</option><option value="Dumbbells Only">Home (Dumbbells)</option><option value="Bodyweight Only">Home (No Equipment)</option></select></div>
+          <div class="field"><label>Muscle Focus</label><select id="wFocus"><option value="Push (Chest, Shoulders, Triceps)">Push (Upper)</option><option value="Pull (Back, Biceps)">Pull (Back/Arms)</option><option value="Legs & Core">Legs & Core</option><option value="Full Body Fat Burn">Full Body</option></select></div>
+        </div>
+        <button class="grn" onclick="genWorkout()">✨ Generate Today's Routine</button>
+        <div id="aiWorkList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="lblWork">💪 Today's Workout Log</h2>
+        <div class="chips" style="margin-bottom:6px;">
+          <button type="button" class="chip" onclick="quickEx('Push-ups','3x15')">+ Push-ups</button>
+          <button type="button" class="chip" onclick="quickEx('Pull-ups','3x8')">+ Pull-ups</button>
+          <button type="button" class="chip" onclick="quickEx('Bench Press','3x10')">+ Bench Press</button>
+          <button type="button" class="chip" onclick="quickEx('Squats','3x12')">+ Squats</button>
+        </div>
+        <div class="g2">
+          <div class="field"><input id="exN" placeholder="Exercise name" /></div>
+          <div class="field"><input id="exD" placeholder="Sets x Reps (3x12)" /></div>
+        </div>
         <button id="btnWork" onclick="addW()">Log Exercise</button>
         <div id="wLog" style="margin-top:10px" class="muted">No workouts yet.</div>
       </div>
     </div>
+
 
     <div id="t-goal" class="tab">
       <div class="card">
