@@ -1,3 +1,35 @@
+const SB_URL = "https://supabase.co";
+const SB_KEY = "sb_publishable_61UZ9gQwHu3kFg4V6gk22w_USrdhkdZ";
+let sb = null;
+
+const sdk = document.createElement("script");
+sdk.src = ["https:/", "cdn.jsdelivr.net", "npm", "@supabase", "supabase-js@2"].join("/");
+sdk.onload = () => {
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  sb.auth.onAuthStateChange((_e, session) => {
+    const el = document.getElementById("authStatus"), bIn = document.getElementById("btnGoogle"), bOut = document.getElementById("btnLogout");
+    if (!el) return;
+    if (session && session.user) {
+      el.innerText = "Signed in: " + session.user.email;
+      bIn.style.display = "none"; bOut.style.display = "block";
+    } else {
+      el.innerText = "Not signed in";
+      bIn.style.display = "block"; bOut.style.display = "none";
+    }
+  });
+};
+document.head.appendChild(sdk);
+
+async function signInGoogle() {
+  if (!sb) return alert("Loading Google Sign-In, tap again in 1 second!");
+  await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+}
+async function signOutGoogle() {
+  if (sb) await sb.auth.signOut();
+  location.reload();
+}
+
+
 const todayStr = new Date().toISOString().slice(0, 10);
 let s = JSON.parse(localStorage.getItem("mc_v15")) || {
   lang: "en", streak: 1, lastDate: todayStr, scanDate: todayStr, scansUsed: 0,

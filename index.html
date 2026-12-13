@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -116,6 +117,13 @@
     </div>
 
     <div id="t-set" class="tab">
+         <div class="card">
+     <h2>👤 Google Account</h2>
+     <div class="muted" id="authStatus">Not signed in</div>
+     <button type="button" id="btnGoogle" onclick="signInGoogle()">Continue with Google</button>
+     <button type="button" class="danger" id="btnLogout" style="display:none" onclick="signOutGoogle()">Sign Out</button>
+   </div>
+
       <div class="card">
         <h2>⚙️ App Preferences</h2>
         <div class="field">
