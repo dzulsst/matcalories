@@ -9,20 +9,24 @@
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { background: #030712; color: #f8fafc; margin: 0; display: flex; justify-content: center; }
-    .phone { width: 100%; max-width: 440px; background: #090d16; min-height: 100vh; padding: 18px 16px 85px; }
+    .phone { width: 100%; max-width: 440px; background: #090d16; min-height: 100vh; padding: 16px 16px 88px; }
     .top, .row { display: flex; justify-content: space-between; align-items: center; }
-    .top { margin-bottom: 16px; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; background: #000; padding: 2px; }
-    h1 { margin: 0; font-size: 20px; }
+    .top { margin-bottom: 14px; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo { width: 32px; height: 32px; border-radius: 9px; object-fit: contain; background: #000; padding: 2px; }
+    h1 { margin: 0; font-size: 19px; }
     h2 { margin: 0 0 10px; font-size: 15px; color: #e2e8f0; }
-    .pill { background: #111827; border: 1px solid #1e293b; padding: 4px 10px; border-radius: 999px; font-size: 11px; color: #10b981; }
-    .card { background: #111827; border: 1px solid #1e293b; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
-    .ring-box { display: flex; align-items: center; gap: 16px; }
-    .ring { width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(#10b981 var(--pct, 0%), #1e293b 0%); display: grid; place-items: center; flex-shrink: 0; }
-    .ring-in { width: 76px; height: 76px; border-radius: 50%; background: #111827; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .badges { display: flex; align-items: center; gap: 6px; }
+    .pill { background: #111827; border: 1px solid #1e293b; padding: 4px 9px; border-radius: 999px; font-size: 11px; color: #fb923c; font-weight: 700; }
+    .lang-btn { background: #1f2937; border: 1px solid #334155; color: #38bdf8; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; width: auto; margin: 0; cursor: pointer; }
+    .card { background: #111827; border: 1px solid #1e293b; border-radius: 18px; padding: 15px; margin-bottom: 13px; }
+    .ring-box { display: flex; align-items: center; gap: 15px; }
+    .ring { width: 94px; height: 94px; border-radius: 50%; background: conic-gradient(#10b981 var(--pct, 0%), #1e293b 0%); display: grid; place-items: center; flex-shrink: 0; }
+    .ring-in { width: 74px; height: 74px; border-radius: 50%; background: #111827; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .macros { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
     .m { display: flex; justify-content: space-between; background: #090d16; padding: 7px 10px; border-radius: 10px; }
+    .w-bar { background: #090d16; height: 8px; border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .w-fill { background: #38bdf8; height: 100%; width: 0%; transition: width 0.3s; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip { background: #1f2937; border: 1px solid #334155; color: #cbd5e1; padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; width: auto; margin: 0; }
     .chip.on { background: #0c4a6e; border-color: #38bdf8; color: #38bdf8; }
@@ -31,13 +35,14 @@
     button.grn { background: #059669; }
     button.sec { background: #1f2937; text-align: left; }
     button.pick { background: #1f2937; border: 1px solid #334155; text-align: center; font-weight: 600; }
-    .xs { width: auto; padding: 4px 10px; font-size: 11px; margin: 0; background: #1f2937; }
-    .del { width: auto; padding: 2px 7px; margin-left: 6px; background: #7f1d1d; font-size: 11px; border-radius: 6px; }
+    .xs { width: auto; padding: 4px 9px; font-size: 11px; margin: 0; background: #1f2937; }
+    .act { width: auto; padding: 2px 7px; margin-left: 4px; background: #1e293b; color: #38bdf8; font-size: 11px; border-radius: 6px; }
+    .del { width: auto; padding: 2px 7px; margin-left: 4px; background: #7f1d1d; font-size: 11px; border-radius: 6px; }
     .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
     .muted { font-size: 12px; color: #94a3b8; }
     .prev { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; margin-top: 8px; display: none; }
-    .st { font-size: 13px; color: #fbbf24; margin-top: 8px; }
+    .st { font-size: 13px; color: #fbbf24; margin-top: 8px; line-height: 1.4; }
     .box { background: #090d16; padding: 10px; border-radius: 10px; margin-top: 8px; font-size: 13px; line-height: 1.5; white-space: pre-line; display: none; }
     .tab { display: none; } .tab.on { display: block; }
     .nav { position: fixed; bottom: 0; width: 100%; max-width: 440px; background: #111827; border-top: 1px solid #1e293b; display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0 12px; }
@@ -47,28 +52,43 @@
 </head>
 <body>
   <div class="phone">
-    <div class="top"><div class="brand"><img src="logo.png" class="logo" /><h1>MatCalories</h1></div><span class="pill">v1.1 Live</span></div>
+    <div class="top">
+      <div class="brand"><img src="logo.png" class="logo" /><h1>MatCalories</h1></div>
+      <div class="badges">
+        <span class="pill" id="streakPill">🔥 1d</span>
+        <button class="lang-btn" id="langBtn" onclick="cycleLang()">EN 🇬🇧</button>
+      </div>
+    </div>
 
     <div id="t-scan" class="tab on">
       <div class="card">
-        <div class="row"><h2>Today's Summary</h2><button class="xs" onclick="resetDay()">Reset</button></div>
+        <div class="row"><h2 id="lblSummary">Today's Summary</h2><button class="xs" id="btnReset" onclick="resetDay()">Reset</button></div>
         <div class="ring-box">
           <div class="ring" id="ring"><div class="ring-in"><b id="cal">0</b><span class="muted" id="calG">/ 2000</span></div></div>
           <div class="macros">
             <div class="m"><span class="muted">Protein</span><span id="pro">0 / 120g</span></div>
-            <div class="m"><span class="muted">Carbs</span><span id="carb">0 / 230g</span></div>
-            <div class="m"><span class="muted">Fat</span><span id="fat">0 / 65g</span></div>
+            <div class="m"><span class="muted" id="lblCarb">Carbs</span><span id="carb">0 / 230g</span></div>
+            <div class="m"><span class="muted" id="lblFat">Fat</span><span id="fat">0 / 65g</span></div>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <h2>📸 AI Malaysian Food Scanner</h2>
+        <div class="row"><h2 id="lblWater">💧 Water Intake</h2><span class="muted" id="waterTxt">0 / 2500 ml</span></div>
+        <div class="w-bar"><div class="w-fill" id="wFill"></div></div>
+        <div class="g2">
+          <button type="button" class="pick" onclick="addWater(250)">+ 250ml (1 Glass)</button>
+          <button type="button" class="pick" onclick="addWater(500)">+ 500ml (1 Bottle)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row"><h2 id="lblScan">📸 AI Food Scanner</h2><span class="muted" id="scanLeft">3/3 scans left</span></div>
         <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none" />
         <input type="file" id="galIn" accept="image/*" style="display:none" />
         <div class="g2">
-          <button type="button" class="pick" onclick="document.getElementById('camIn').click()">📷 Take Photo</button>
-          <button type="button" class="pick" onclick="document.getElementById('galIn').click()">🖼️ Gallery</button>
+          <button type="button" class="pick" id="btnCam" onclick="document.getElementById('camIn').click()">📷 Take Photo</button>
+          <button type="button" class="pick" id="btnGal" onclick="document.getElementById('galIn').click()">🖼️ Gallery</button>
         </div>
         <img id="prev" class="prev" />
         <input type="text" id="note" placeholder="Optional details (e.g., kurang manis, 1.5 senduk nasi)" />
@@ -78,21 +98,21 @@
           <button type="button" class="chip" onclick="chip(this,'+1 telur mata')">+ Telur mata</button>
           <button type="button" class="chip" onclick="chip(this,'1.5x portion')">1.5x Portion</button>
         </div>
-        <button onclick="scan()">Scan Meal with MatCalories AI</button>
+        <button id="btnScan" onclick="scan()">Scan Meal with MatCalories AI</button>
         <div class="st" id="st"></div>
       </div>
 
-      <div class="card"><h2>🍽️ Today's Food Log</h2><div id="fLog" class="muted">No meals yet.</div></div>
+      <div class="card"><h2 id="lblLog">🍽️ Today's Food Log</h2><div id="fLog" class="muted">No meals yet.</div></div>
     </div>
     <div id="t-meals" class="tab">
       <div class="card">
-        <h2>💸 Budget &lt;RM10 Meal Helper</h2>
+        <h2 id="lblBudget">💸 Budget &lt;RM10 Meal Helper</h2>
         <div class="muted" id="rem">Remaining: 2000 kcal • 120g P</div>
-        <button class="grn" onclick="budget()">Suggest 3 Meals Under RM10</button>
+        <button class="grn" id="btnBudget" onclick="budget()">Suggest 3 Meals Under RM10</button>
         <div class="box" id="bBox"></div>
       </div>
       <div class="card">
-        <h2>⚡ Quick Tap Malaysian Staples</h2>
+        <h2 id="lblQuick">⚡ Quick Tap Malaysian Staples</h2>
         <button class="sec" onclick="addF('Nasi Lemak Biasa',500,14,60,22)">+ Nasi Lemak Biasa (500 kcal • 14g P)</button>
         <button class="sec" onclick="addF('Nasi Ayam Roasted',580,30,68,18)">+ Nasi Ayam Roasted (580 kcal • 30g P)</button>
         <button class="sec" onclick="addF('Roti Canai 1 pc + Dhal',320,7,45,12)">+ Roti Canai 1 pc (320 kcal • 7g P)</button>
@@ -102,37 +122,77 @@
 
     <div id="t-work" class="tab">
       <div class="card">
-        <h2>💪 Workout Log</h2>
+        <h2 id="lblWork">💪 Workout Log</h2>
         <input id="exN" placeholder="Exercise (e.g., Bench Press)" />
         <input id="exD" placeholder="Sets x Reps (e.g., 3x12 @ 40kg)" />
-        <button onclick="addW()">Log Exercise</button>
+        <button id="btnWork" onclick="addW()">Log Exercise</button>
         <div id="wLog" style="margin-top:10px" class="muted">No workouts yet.</div>
       </div>
     </div>
 
     <div id="t-goal" class="tab">
       <div class="card">
-        <h2>🎯 Personal Goal Calculator</h2>
+        <h2 id="lblGoal">🎯 Personal Goal Calculator</h2>
         <div class="g2"><input type="number" id="wIn" value="65" /><input type="number" id="hIn" value="172" /></div>
         <div class="g2"><input type="number" id="aIn" value="17" /><select id="gIn"><option value="male">Male</option><option value="female">Female</option></select></div>
         <select id="goalIn"><option value="cut">Lose Fat (Cut)</option><option value="maintain">Maintain</option><option value="bulk">Build Muscle (Bulk)</option></select>
-        <button onclick="calc()">Save Daily Targets</button>
+        <button id="btnGoal" onclick="calc()">Save Daily Targets</button>
       </div>
     </div>
 
     <div class="nav">
-      <button class="on" onclick="go('scan',this)">📸<br/>Scan</button>
-      <button onclick="go('meals',this)">🍜<br/>Meals</button>
-      <button onclick="go('work',this)">💪<br/>Workout</button>
-      <button onclick="go('goal',this)">🎯<br/>Goals</button>
+      <button class="on" id="navScan" onclick="go('scan',this)">📸<br/>Scan</button>
+      <button id="navMeals" onclick="go('meals',this)">🍜<br/>Meals</button>
+      <button id="navWork" onclick="go('work',this)">💪<br/>Workout</button>
+      <button id="navGoal" onclick="go('goal',this)">🎯<br/>Goals</button>
     </div>
   </div>
 
-    <script>
-    let s = JSON.parse(localStorage.getItem("mc_v1")) || { g: { c: 2000, p: 120, cb: 230, f: 65 }, f: [], w: [] };
+  <script>
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let s = JSON.parse(localStorage.getItem("mc_v13")) || {
+      lang: "en", streak: 1, lastDate: todayStr, scanDate: todayStr, scansUsed: 0,
+      water: 0, g: { c: 2000, p: 120, cb: 230, f: 65 }, f: [], w: []
+    };
+    if (s.scanDate !== todayStr) { s.scanDate = todayStr; s.scansUsed = 0; }
+    if (s.lastDate !== todayStr) {
+      const diff = (new Date(todayStr) - new Date(s.lastDate)) / 86400000;
+      s.streak = diff === 1 ? (s.streak || 1) + 1 : 1;
+      s.lastDate = todayStr;
+    }
+
+    const i18n = {
+      en: { btn: "EN 🇬🇧", sum: "Today's Summary", rst: "Reset", carb: "Carbs", fat: "Fat", wat: "💧 Water Intake", scn: "📸 AI Food Scanner", cam: "📷 Take Photo", gal: "🖼️ Gallery", goBtn: "Scan Meal with MatCalories AI", log: "🍽️ Today's Food Log", bdg: "💸 Budget <RM10 Meal Helper", bdgBtn: "Suggest 3 Meals Under RM10", qk: "⚡ Quick Tap Malaysian Staples", wrk: "💪 Workout Log", gl: "🎯 Personal Goal Calculator", tone: "Clear English" },
+      bm: { btn: "BM 🇲🇾", sum: "Ringkasan Hari Ini", rst: "Set Semula", carb: "Karbohidrat", fat: "Lemak", wat: "💧 Pengambilan Air", scn: "📸 Pengimbas Makanan AI", cam: "📷 Ambil Gambar", gal: "🖼️ Galeri", goBtn: "Imbas Makanan Dengan AI", log: "🍽️ Log Makanan Hari Ini", bdg: "💸 Cadangan Bajet <RM10", bdgBtn: "Cadang 3 Menu Bawah RM10", qk: "⚡ Menu Pantas Malaysia", wrk: "💪 Log Senaman", gl: "🎯 Kalkulator Sasaran", tone: "Bahasa Melayu" },
+      mg: { btn: "MANGLISH 🤙", sum: "Today's Macro Check", rst: "Reset Lah", carb: "Carbs", fat: "Fat / Minyak", wat: "💧 Water Check (Minum Air)", scn: "📸 Snap Your Makan", cam: "📷 Snap Photo", gal: "🖼️ From Gallery", goBtn: "Kira Calories Sekarang!", log: "🍽️ What You Makan Today", bdg: "💸 Bajet <RM10 Makan Helper", bdgBtn: "Suggest 3 Lauk Under RM10", qk: "⚡ Tap-Tap Lauk Malaysia", wrk: "💪 Gym / Workout Log", gl: "🎯 Body Goal Calculator", tone: "casual Malaysian Manglish (using words like lah, steady, bro, padu)" }
+    };
+
     let chips = [];
     let smallBase64 = null;
-
+    function cycleLang() {
+      const order = ["en", "bm", "mg"];
+      s.lang = order[(order.indexOf(s.lang || "en") + 1) % 3];
+      save();
+    }
+    function applyLang() {
+      const t = i18n[s.lang || "en"];
+      document.getElementById("langBtn").innerText = t.btn;
+      document.getElementById("lblSummary").innerText = t.sum;
+      document.getElementById("btnReset").innerText = t.rst;
+      document.getElementById("lblCarb").innerText = t.carb;
+      document.getElementById("lblFat").innerText = t.fat;
+      document.getElementById("lblWater").innerText = t.wat;
+      document.getElementById("lblScan").innerText = t.scn;
+      document.getElementById("btnCam").innerText = t.cam;
+      document.getElementById("btnGal").innerText = t.gal;
+      document.getElementById("btnScan").innerText = t.goBtn;
+      document.getElementById("lblLog").innerText = t.log;
+      document.getElementById("lblBudget").innerText = t.bdg;
+      document.getElementById("btnBudget").innerText = t.bdgBtn;
+      document.getElementById("lblQuick").innerText = t.qk;
+      document.getElementById("lblWork").innerText = t.wrk;
+      document.getElementById("lblGoal").innerText = t.gl;
+    }
     function go(id, b) {
       document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
       document.querySelectorAll(".nav button").forEach(x => x.classList.remove("on"));
@@ -143,7 +203,8 @@
       el.classList.toggle("on");
       chips = chips.includes(t) ? chips.filter(x => x !== t) : chips.concat(t);
     }
-    function save() { localStorage.setItem("mc_v1", JSON.stringify(s)); draw(); }
+    function save() { localStorage.setItem("mc_v13", JSON.stringify(s)); draw(); }
+    function addWater(ml) { s.water = (s.water || 0) + ml; save(); }
     function handlePick(e) {
       if (!e.target.files.length) return;
       const file = e.target.files.item(0);
@@ -166,8 +227,18 @@
     document.getElementById("galIn").onchange = handlePick;
 
     function addF(n, c, p, cb = 0, f = 0) { s.f.push({ n, c, p, cb, f }); save(); }
+    function editF(i) {
+      const item = s.f[i];
+      const newC = prompt(`Edit calories for ${item.n}:`, item.c);
+      if (newC === null) return;
+      const newP = prompt(`Edit protein (g) for ${item.n}:`, item.p);
+      if (newP === null) return;
+      s.f[i].c = Math.max(0, +newC || 0);
+      s.f[i].p = Math.max(0, +newP || 0);
+      save();
+    }
     function delF(i) { s.f.splice(i, 1); save(); }
-    function resetDay() { if (confirm("Reset today?")) { s.f = []; s.w = []; save(); } }
+    function resetDay() { if (confirm("Reset today's food, water & workouts?")) { s.f = []; s.w = []; s.water = 0; save(); } }
     function addW() {
       const n = document.getElementById("exN").value.trim(), d = document.getElementById("exD").value.trim();
       if (n && d) { s.w.push({ n, d }); document.getElementById("exN").value = ""; document.getElementById("exD").value = ""; save(); }
@@ -185,28 +256,35 @@
       alert("Targets updated!");
     }
     function draw() {
+      applyLang();
       let c = 0, p = 0, cb = 0, f = 0;
       s.f.forEach(x => { c += x.c; p += x.p; cb += x.cb; f += x.f; });
+      document.getElementById("streakPill").innerText = `🔥 ${s.streak || 1}d`;
+      document.getElementById("scanLeft").innerText = `${Math.max(0, 3 - (s.scansUsed || 0))}/3 scans left`;
       document.getElementById("cal").innerText = c;
       document.getElementById("calG").innerText = "/ " + s.g.c;
       document.getElementById("pro").innerText = `${p} / ${s.g.p}g`;
       document.getElementById("carb").innerText = `${cb} / ${s.g.cb}g`;
       document.getElementById("fat").innerText = `${f} / ${s.g.f}g`;
       document.getElementById("ring").style.setProperty("--pct", Math.min((c / s.g.c) * 360, 360) + "deg");
+      document.getElementById("waterTxt").innerText = `${s.water || 0} / 2500 ml`;
+      document.getElementById("wFill").style.width = Math.min(((s.water || 0) / 2500) * 100, 100) + "%";
       document.getElementById("rem").innerText = `Remaining: ${Math.max(0, s.g.c - c)} kcal • ${Math.max(0, s.g.p - p)}g P`;
-      document.getElementById("fLog").innerHTML = s.f.length ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="del" onclick="delF(${i})">×</button></span></div>`).join("") : "No meals yet.";
+      document.getElementById("fLog").innerHTML = s.f.length ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("") : "No meals yet.";
       document.getElementById("wLog").innerHTML = s.w.length ? s.w.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.d} <button class="del" onclick="delW(${i})">×</button></span></div>`).join("") : "No workouts yet.";
     }
     async function scan() {
       const st = document.getElementById("st");
+      if ((s.scansUsed || 0) >= 3) { st.innerText = "⚠️ Daily limit reached (3/3 scans used today). Use Quick Tap below or come back tomorrow!"; return; }
       const extra = [document.getElementById("note").value.trim()].concat(chips).filter(Boolean).join(", ");
       if (!smallBase64) { st.innerText = "⚠️ Take a photo or pick from gallery first!"; return; }
-      st.innerText = "⏳ Scanning Malaysian meal...";
+      st.innerText = "⏳ Analyzing meal...";
       try {
+        const tone = i18n[s.lang || "en"].tone;
         const payload = {
           contents: [{
             parts: [
-              { text: `Identify Malaysian meal with user notes: "${extra || 'normal'}". Return ONLY JSON: {"name":"...","calories":0,"protein":0,"carbs":0,"fat":0}` },
+              { text: `You are an expert Malaysian clinical dietitian using MyFCD. Reply in ${tone}. Analyze this meal photo and user notes: "${extra || 'standard Malaysian hawker serving'}". Be realistic and DO NOT underestimate hidden calories from cooking oil, santan, sugar, or generous portions. Return ONLY valid JSON: {"name":"Dish Name","details":"short breakdown in ${tone}","calories":0,"protein":0,"carbs":0,"fat":0}` },
               { inline_data: { mime_type: "image/jpeg", data: smallBase64 } }
             ]
           }],
@@ -222,10 +300,10 @@
         try { d = JSON.parse(txt); } catch { st.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
         if (!res.ok) { st.innerText = "❌ " + (d.error?.message || d.error || res.status); return; }
         const raw = d.candidates.at(0).content.parts.at(0).text;
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        const m = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
+        const m = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+        s.scansUsed = (s.scansUsed || 0) + 1;
         addF(m.name, +m.calories || 0, +m.protein || 0, +m.carbs || 0, +m.fat || 0);
-        st.innerText = `✅ Added ${m.name} (${m.calories} kcal, ${m.protein}g P)`;
+        st.innerText = `✅ Added ${m.name} (${m.calories} kcal, ${m.protein}g P) — ${m.details || ''}`;
       } catch (e) { st.innerText = "❌ " + e.message; }
     }
     async function budget() {
@@ -235,10 +313,11 @@
       b.style.display = "block";
       b.innerText = "⏳ Finding <RM10 meals...";
       try {
+        const tone = i18n[s.lang || "en"].tone;
         const payload = {
           contents: [{
             parts: [{
-              text: `Malaysian fitness coach: user has ${Math.max(150, s.g.c - c)} kcal & ${Math.max(10, s.g.p - p)}g P left. Give 3 realistic Malaysian meals under RM10 (mamak/chap fan/KK Mart) with price, kcal, and protein.`
+              text: `Malaysian fitness coach replying in ${tone}: user has ${Math.max(150, s.g.c - c)} kcal & ${Math.max(10, s.g.p - p)}g P left. Give 3 realistic Malaysian meals under RM10 (mamak/chap fan/KK Mart) with price, kcal, and protein.`
             }]
           }]
         };
