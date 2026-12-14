@@ -55,3 +55,22 @@ button.pick { background: #1f2937; border: 1px solid #334155; text-align: center
 .bar-lbl { font-size: 10px; color: #94a3b8; }
 .fav-btn { width: auto; padding: 2px 7px; margin-left: 4px; background: #1e293b; color: #fbbf24; font-size: 11px; border-radius: 6px; margin-top: 0; }
 .share-btn { background: linear-gradient(135deg, #f59e0b, #ea580c); margin-top: 10px; font-weight: 700; }
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab.on {
+  animation: tabFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+button, .chip, .pick {
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease, opacity 0.2s ease;
+}
+button:active, .chip:active, .pick:active {
+  transform: scale(0.96);
+}
+.card, .item, .box {
+  transition: transform 0.22s ease, border-color 0.22s ease;
+}
+#wFill {
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}

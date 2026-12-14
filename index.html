@@ -96,15 +96,25 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2>🤖 AI Workout Generator</h2>
+            <div class="card">
+        <h2>🤖 AI Workout Assistant</h2>
         <div class="g2">
           <div class="field"><label>Equipment</label><select id="wLoc"><option value="Commercial Gym">Gym (Full Equipment)</option><option value="Dumbbells Only">Home (Dumbbells)</option><option value="Bodyweight Only">Home (No Equipment)</option></select></div>
           <div class="field"><label>Muscle Focus</label><select id="wFocus"><option value="Push (Chest, Shoulders, Triceps)">Push (Upper)</option><option value="Pull (Back, Biceps)">Pull (Back/Arms)</option><option value="Legs & Core">Legs & Core</option><option value="Full Body Fat Burn">Full Body</option></select></div>
         </div>
-        <button class="grn" onclick="genWorkout()">✨ Generate Today's Routine</button>
+        <div class="g2">
+          <button class="grn" onclick="genWorkout()">✨ Today's Routine</button>
+          <button class="pick" style="margin-top:8px;" onclick="genWeekPlan()">🗓️ Jadual Seminggu</button>
+        </div>
         <div id="aiWorkList" style="margin-top:10px;"></div>
+        <div class="box" id="weekPlanBox"></div>
+        <div class="g2" style="margin-top:10px;">
+          <input id="coachQ" placeholder="Ask coach (e.g. ganti bench press?)" />
+          <button type="button" class="pick" style="margin-top:0;" onclick="askCoach()">💬 Ask Coach</button>
+        </div>
+        <div class="box" id="coachAns"></div>
       </div>
+
 
       <div class="card">
         <h2 id="lblWork">💪 Today's Workout Log</h2>
