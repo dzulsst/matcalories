@@ -130,7 +130,7 @@ async function generateAIPlan() {
   const g = document.getElementById("gIn")?.value || "male", act = +document.getElementById("actIn")?.value || 1.55, gl = document.getElementById("glIn")?.value || "maintain";
   s.profile = { w, tw, h, a, g, act, gl };
   const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
-  const cal = gl === "cut" ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : gl === "bulk" ? tdee + 300 : tdee;
+    const cal = /cut|lose|fat/i.test(gl) ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : /bulk|gain|muscle/i.test(gl) ? tdee + 300 : tdee;
   const p = Math.round(w * 1.8), f = Math.round((cal * 0.25) / 9), cb = Math.round((cal - p * 4 - f * 9) / 4);
   s.g = { c: cal, p, cb, f }; s.waterGoal = Math.round(w * 35);
   const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = "⏳ Calculating your AI BMI, maintenance & timeline...";
