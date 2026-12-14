@@ -175,9 +175,10 @@ async function genWorkout() {
 
 async function genWeekPlan() {
   const box = document.getElementById("weekPlanBox"), loc = document.getElementById("wLoc").value;
-  box.style.display = "block"; box.innerText = "⏳ Building 7-day Jadual Seminggu...";
+  const langRule = s.lang === "bm" ? "strictly in Bahasa Melayu Malaysia" : s.lang === "mg" ? "in natural Malaysian Manglish" : "strictly in clear English (do NOT use Malay words)";
+  box.style.display = "block"; box.innerText = s.lang === "en" ? "⏳ Building 7-day weekly schedule..." : "⏳ Menjana jadual seminggu...";
   try {
-    s.weekPlan = await callGemini([{ text: `MatCalories Coach in ${i18n[s.lang || "en"].tone}. Create a 7-day weekly workout schedule (Mon–Sun) for ${loc} (${s.profile.w}kg -> ${s.profile.tw}kg, ${s.profile.gl}). Format 1 line per day + rest days.` }]);
+    s.weekPlan = await callGemini([{ text: `You are MatCalories Workout Coach writing ${langRule}. Create a 7-day weekly workout schedule (Monday to Sunday) for ${loc} (${s.profile.w}kg -> ${s.profile.tw}kg, goal: ${s.profile.gl}). Format 1 clean line per day plus 1-2 rest days.` }]);
     box.innerText = s.weekPlan; save();
   } catch (e) { box.innerText = "❌ " + e.message; }
 }
