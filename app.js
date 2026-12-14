@@ -214,7 +214,7 @@ function draw() {
     ring.style.background = `conic-gradient(#38bdf8 ${pct * 3.6}deg, #1e293b 0deg)`;
     const sp = ring.querySelector("span"); if (sp) sp.innerText = `of ${s.g.c} kcal`;
   }
-  const mEls = document.querySelectorAll(".macros .m b, .macros .m strong");
+    const mEls = document.querySelectorAll(".macros .m span:last-child, .macros .m b");
   if (mEls[0]) mEls[0].innerText = `${p} / ${s.g.p}g`;
   if (mEls[1]) mEls[1].innerText = `${cb} / ${s.g.cb}g`;
   if (mEls[2]) mEls[2].innerText = `${f} / ${s.g.f}g`;
