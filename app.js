@@ -393,3 +393,83 @@ async function askCoach() {
     box.innerText = res.ok ? d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
   } catch (e) { box.innerText = "❌ " + e.message; }
 }
+function addManualMeal() {
+  const n = document.getElementById("mName").value.trim();
+  const c = parseInt(document.getElementById("mCal").value) || 0;
+  const p = parseInt(document.getElementById("mPro").value) || 0;
+  if (!n || c <= 0) return alert("Enter food name and calories!");
+  addF(n, c, p, 0, 0);
+  document.getElementById("mName").value = "";
+  document.getElementById("mCal").value = "";
+  document.getElementById("mPro").value = "";
+}
+
+const fullUi = {
+  en: {
+    nav: ["📸<br>Scan", "🍜<br>Meals", "💪<br>Workout", "🎯<br>Goals", "⚙<br>Settings"],
+    map: {
+      "✍️ Tambah Makanan Manual": "✍️ Manual Meal Entry", "✍️ Key-In Makan Sendiri": "✍️ Manual Meal Entry",
+      "+ Tambah": "+ Add Meal", "+ Masuk Log": "+ Add Meal",
+      "⚡ Makanan Harian Malaysia": "⚡ Quick Tap Malaysian Staples", "⚡ Tap Terus Menu Mamak/Lokal": "⚡ Quick Tap Malaysian Staples",
+      "🍽️ Rekod Makanan Hari Ini": "🍽️ Today's Food Log", "🍽️ Apa Kau Makan Hari Ni": "🍽️ Today's Food Log",
+      "💪 Rekod Senaman Hari Ini": "💪 Today's Workout Log", "💪 Workout Kau Hari Ni": "💪 Today's Workout Log",
+      "⏱️ Pemasa Rehat": "⏱️ Rest Timer", "⏱️ Timer Rehat Set": "⏱️ Rest Timer",
+      "🤖 Pembantu Senaman AI": "🤖 AI Workout Assistant", "🤖 AI Coach Gym & Rumah": "🤖 AI Workout Assistant",
+      "Log Senaman": "Log Exercise", "Masuk Log Workout": "Log Exercise",
+      "Berat Semasa (kg)": "Current Weight (kg)", "Berat Target (kg)": "Target Weight (kg)",
+      "Umur": "Age", "Tinggi (cm)": "Height (cm)", "Jantina": "Gender", "Matlamat": "Goal",
+      "✨ Kira & Dapatkan Pelan AI": "✨ Calculate & Get AI Nutrition Plan",
+      "⚖️ Log Berat Hari Ini (kg)": "⚖️ Log Today's Weight (kg)", "Simpan Berat": "Save Weight"
+    }
+  },
+  bm: {
+    nav: ["📸<br>Imbas", "🍜<br>Makanan", "💪<br>Senaman", "🎯<br>Sasaran", "⚙<br>Tetapan"],
+    map: {
+      "✍️ Manual Meal Entry": "✍️ Tambah Makanan Manual", "✍️ Key-In Makan Sendiri": "✍️ Tambah Makanan Manual",
+      "+ Add Meal": "+ Tambah", "+ Masuk Log": "+ Tambah",
+      "⚡ Quick Tap Malaysian Staples": "⚡ Makanan Harian Malaysia", "⚡ Tap Terus Menu Mamak/Lokal": "⚡ Makanan Harian Malaysia",
+      "🍽️ Today's Food Log": "🍽️ Rekod Makanan Hari Ini", "🍽️ Apa Kau Makan Hari Ni": "🍽️ Rekod Makanan Hari Ini",
+      "💪 Today's Workout Log": "💪 Rekod Senaman Hari Ini", "💪 Workout Kau Hari Ni": "💪 Rekod Senaman Hari Ini",
+      "⏱️ Rest Timer": "⏱️ Pemasa Rehat", "⏱️ Timer Rehat Set": "⏱️ Pemasa Rehat",
+      "🤖 AI Workout Assistant": "🤖 Pembantu Senaman AI", "🤖 AI Coach Gym & Rumah": "🤖 Pembantu Senaman AI",
+      "Log Exercise": "Log Senaman", "Masuk Log Workout": "Log Senaman",
+      "Current Weight (kg)": "Berat Semasa (kg)", "Target Weight (kg)": "Berat Target (kg)",
+      "Age": "Umur", "Height (cm)": "Tinggi (cm)", "Gender": "Jantina", "Goal": "Matlamat",
+      "✨ Calculate & Get AI Nutrition Plan": "✨ Kira & Dapatkan Pelan AI",
+      "⚖️ Log Today's Weight (kg)": "⚖️ Log Berat Hari Ini (kg)", "Save Weight": "Simpan Berat"
+    }
+  },
+  mg: {
+    nav: ["📸<br>Snap", "🍜<br>Makan", "💪<br>Gym", "🎯<br>Target", "⚙<br>Setting"],
+    map: {
+      "✍️ Manual Meal Entry": "✍️ Key-In Makan Sendiri", "✍️ Tambah Makanan Manual": "✍️ Key-In Makan Sendiri",
+      "+ Add Meal": "+ Masuk Log", "+ Tambah": "+ Masuk Log",
+      "⚡ Quick Tap Malaysian Staples": "⚡ Tap Terus Menu Mamak/Lokal", "⚡ Makanan Harian Malaysia": "⚡ Tap Terus Menu Mamak/Lokal",
+      "🍽️ Today's Food Log": "🍽️ Apa Kau Makan Hari Ni", "🍽️ Rekod Makanan Hari Ini": "🍽️ Apa Kau Makan Hari Ni",
+      "💪 Today's Workout Log": "💪 Workout Kau Hari Ni", "💪 Rekod Senaman Hari Ini": "💪 Workout Kau Hari Ni",
+      "⏱️ Rest Timer": "⏱️ Timer Rehat Set", "⏱️ Pemasa Rehat": "⏱️ Timer Rehat Set",
+      "🤖 AI Workout Assistant": "🤖 AI Coach Gym & Rumah", "🤖 Pembantu Senaman AI": "🤖 AI Coach Gym & Rumah",
+      "Log Exercise": "Masuk Log Workout", "Log Senaman": "Masuk Log Workout",
+      "Current Weight (kg)": "Berat Sekarang (kg)", "Target Weight (kg)": "Target Berat (kg)",
+      "Age": "Umur", "Height (cm)": "Tinggi (cm)", "Gender": "Jantina", "Goal": "Goal Kau",
+      "✨ Calculate & Get AI Nutrition Plan": "✨ Kira & Bagi Pelan Makan AI",
+      "⚖️ Log Today's Weight (kg)": "⚖️ Log Berat Hari Ni (kg)", "Save Weight": "Simpan Berat"
+    }
+  }
+};
+
+const prevDraw = draw;
+draw = function () {
+  prevDraw();
+  const u = fullUi[s.lang || "en"];
+  ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => {
+    const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i];
+  });
+  document.querySelectorAll("h2, label, button").forEach(el => {
+    if (el.children.length === 0) {
+      const t = el.innerText.trim();
+      if (u.map[t]) el.innerText = u.map[t];
+    }
+  });
+};
+draw();
