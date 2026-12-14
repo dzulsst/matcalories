@@ -230,7 +230,7 @@ function draw() {
   const pct = Math.min(100, Math.round((c / (s.g.c || 2000)) * 100));
   const ring = document.getElementById("ring");
   if (ring) {
-    ring.style.background = `conic-gradient(#38bdf8 ${pct * 3.6}deg, #1e293b 0deg)`;
+        ring.style.background = `conic-gradient(#10b981 ${pct * 3.6}deg, #e2e8f0 0deg)`;
     const sp = ring.querySelector("span"); if (sp) sp.innerText = `of ${s.g.c} kcal`;
   }
     const mEls = document.querySelectorAll(".macros .m span:last-child, .macros .m b");
