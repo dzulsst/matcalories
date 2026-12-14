@@ -422,29 +422,35 @@ const fullUi = {
 
 const baseSave = save;
 save = function () {
-  let c = 0; s.f.forEach(x => { c += x.c; });
-  s.hist[todayStr] = c;
+  try {
+    let c = 0; (s.f || []).forEach(x => { c += x.c; });
+    if (!s.hist) s.hist = {};
+    s.hist[todayStr] = c;
+  } catch (e) {}
   baseSave();
-  syncCloud();
+  try { syncCloud(); } catch (e) {}
 };
 
 const baseDraw = draw;
 draw = function () {
-  baseDraw();
-  document.getElementById("fLog").innerHTML = s.f.length
-    ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="fav-btn" onclick="saveFav(${i})">⭐</button><button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("")
-    : "No meals yet.";
-  const favEl = document.getElementById("favList");
-  if (favEl) favEl.innerHTML = s.favs.length ? s.favs.map((x, i) => `<div class="item"><span onclick="addF('${x.n.replace(/'/g, "")}',${x.c},${x.p},${x.cb},${x.f})" style="cursor:pointer;">+ ${x.n} (${x.c} kcal • ${x.p}g P)</span><button class="del" onclick="delFav(${i})">×</button></div>`).join("") : "Tap ⭐ on any logged meal to save it here.";
-  const chEl = document.getElementById("weekChart");
-  if (chEl) {
-    const days = [];
-    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.toLocaleDateString("en-CA"); days.push({ lbl: d.toLocaleDateString("en-US", { weekday: "narrow" }), cal: s.hist[k] || 0, w: s.weights[k] }); }
-    const maxC = Math.max(s.g.c, ...days.map(x => x.cal), 500);
-    chEl.innerHTML = days.map(d => `<div class="bar-col"><span class="bar-lbl">${d.w ? d.w + "k" : ""}</span><div class="bar" style="height:${Math.max(6, Math.round((d.cal / maxC) * 68))}px"></div><span class="bar-lbl">${d.lbl}</span></div>`).join("");
-  }
-  const u = fullUi[s.lang || "en"];
-  ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i]; });
-  document.querySelectorAll("h2, label, button").forEach(el => { if (el.children.length === 0) { const t = el.innerText.trim(); if (u.map[t]) el.innerText = u.map[t]; } });
+  try { baseDraw(); } catch (e) { console.error(e); }
+  try {
+    const fLog = document.getElementById("fLog");
+    if (fLog) fLog.innerHTML = (s.f && s.f.length)
+      ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="fav-btn" onclick="saveFav(${i})">⭐</button><button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("")
+      : "No meals yet.";
+    const favEl = document.getElementById("favList");
+    if (favEl) favEl.innerHTML = (s.favs && s.favs.length) ? s.favs.map((x, i) => `<div class="item"><span onclick="addF('${x.n.replace(/'/g, "")}',${x.c},${x.p},${x.cb || 0},${x.f || 0})" style="cursor:pointer;">+ ${x.n} (${x.c} kcal • ${x.p}g P)</span><button class="del" onclick="delFav(${i})">×</button></div>`).join("") : "Tap ⭐ on any logged meal to save it here.";
+    const chEl = document.getElementById("weekChart");
+    if (chEl) {
+      const days = [];
+      for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.toLocaleDateString("en-CA"); days.push({ lbl: d.toLocaleDateString("en-US", { weekday: "narrow" }), cal: (s.hist && s.hist[k]) || 0, w: s.weights && s.weights[k] }); }
+      const maxC = Math.max(s.g.c, ...days.map(x => x.cal), 500);
+      chEl.innerHTML = days.map(d => `<div class="bar-col"><span class="bar-lbl">${d.w ? d.w + "k" : ""}</span><div class="bar" style="height:${Math.max(6, Math.round((d.cal / maxC) * 68))}px"></div><span class="bar-lbl">${d.lbl}</span></div>`).join("");
+    }
+    const u = fullUi[s.lang || "en"];
+    ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i]; });
+    document.querySelectorAll("h2, label, button").forEach(el => { if (el.children.length === 0) { const t = el.innerText.trim(); if (u.map[t]) el.innerText = u.map[t]; } });
+  } catch (e) { console.error(e); }
 };
 draw();
