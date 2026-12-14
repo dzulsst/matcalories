@@ -126,28 +126,43 @@ function updateMetricsUI() {
 }
 
 async function generateAIPlan() {
-    const val = (a, b, def) => (document.getElementById(a) || document.getElementById(b))?.value || def;
-  const w = +val("wIn", "w", 65), tw = +val("twIn", "tw", 65), h = +val("hIn", "h", 172), a = +val("aIn", "a", 17);
-  const g = val("gIn", "g", "male"), act = +val("actIn", "act", 1.55);
-  const glEl = document.getElementById("glIn") || document.getElementById("gl") || document.getElementById("goalIn");
-  const gl = glEl?.value || glEl?.options?.[glEl.selectedIndex]?.text || "maintain";
+  const w = +document.getElementById("wIn")?.value || 65, tw = +document.getElementById("twIn")?.value || 65;
+  const h = +document.getElementById("hIn")?.value || 172, a = +document.getElementById("aIn")?.value || 17;
+  const g = document.getElementById("gIn")?.value || "male", act = +document.getElementById("actIn")?.value || 1.55;
+  const glEl = document.getElementById("goalIn") || document.getElementById("glIn") || document.querySelector("#t-goal select:last-of-type");
+  const gl = (glEl?.value || glEl?.options?.[glEl.selectedIndex]?.text || "maintain").toLowerCase();
   s.profile = { w, tw, h, a, g, act, gl };
+
+  const bmi = (w / ((h / 100) ** 2)).toFixed(1);
   const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
-  const cal = /cut|lose|fat/i.test(gl) ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : /bulk|gain|muscle/i.test(gl) ? tdee + 300 : tdee;
-  const p = Math.round(w * 1.8), f = Math.round((cal * 0.25) / 9), cb = Math.round((cal - p * 4 - f * 9) / 4);
-  s.g = { c: cal, p, cb, f }; s.waterGoal = Math.round(w * 35);
-  const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = "⏳ Calculating your AI BMI, maintenance & timeline...";
+  const isCut = /cut|lose|fat|kurus/.test(gl);
+  const isBulk = /bulk|gain|muscle|otot|tambah/.test(gl);
+  const cal = isCut ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : isBulk ? tdee + 350 : tdee;
+  const p = Math.round(w * (isBulk ? 2.0 : 1.8));
+  const f = Math.round((cal * 0.25) / 9);
+  const cb = Math.max(50, Math.round((cal - p * 4 - f * 9) / 4));
+  const wks = Math.max(1, Math.round(Math.abs(w - tw) / 0.5));
+  const eta = (!isCut && !isBulk && Math.abs(w - tw) < 0.5) ? "Maintained" : `~${wks} wks`;
+
+  s.g = { c: cal, p, cb, f };
+  s.waterGoal = Math.round(w * 35);
+  s.aiStats = { bmi, maintenance: tdee, timeline: eta };
+  save();
+
+  const box = document.getElementById("aiPlanBox");
+  box.style.display = "block";
+  box.innerText = `🎯 Daily Target: ${cal} kcal • ${p}g P • ${cb}g C • ${f}g F\n⏳ Generating Malaysian diet tips...`;
+
   try {
-    const raw = await callGemini([{ text: `Malaysian nutritionist replying in ${i18n[s.lang || "en"].tone}. User: ${g}, ${a}yo, ${h}cm, current ${w}kg -> target ${tw}kg, primary goal: "${gl}", activity ${act}. Calculate realistic BMI, daily maintenance kcal, recommended daily target_kcal for "${gl}", target_protein (g), and realistic timeline string (e.g. "~12 wks" or "Ongoing" if maintain/recomp). Return ONLY valid JSON: {"bmi":"20.5","maintenance":2200,"target_kcal":1800,"target_protein":125,"timeline":"~12 wks","plan":"3 short bullet points of Malaysian diet tips"}` }], true);
-    const ai = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-    s.aiStats = { bmi: ai.bmi, maintenance: ai.maintenance, timeline: ai.timeline };
-    if (ai.target_kcal) s.g.c = +ai.target_kcal;
-    if (ai.target_protein) s.g.p = +ai.target_protein;
-    s.g.f = Math.round((s.g.c * 0.25) / 9);
-    s.g.cb = Math.max(50, Math.round((s.g.c - s.g.p * 4 - s.g.f * 9) / 4));
-    s.aiPlan = `🎯 Daily Target: ${s.g.c} kcal • ${s.g.p}g P • ${s.g.cb}g C • ${s.g.f}g F\n\n${ai.plan}`;
-    box.innerText = s.aiPlan; save();
-  } catch (e) { box.innerText = "❌ " + e.message; save(); }
+    const tips = await callGemini([{ text: `Malaysian nutritionist replying in ${i18n[s.lang || "en"].tone}. User goal: "${gl}" (${cal} kcal/day, ${p}g protein, maintenance ${tdee} kcal, ${w}kg -> ${tw}kg). Give ONLY 3 short, practical bullet points of Malaysian food advice for this exact calorie target.` }]);
+    s.aiPlan = `🎯 Daily Target: ${cal} kcal • ${p}g P • ${cb}g C • ${f}g F\n\n${tips}`;
+    box.innerText = s.aiPlan;
+    save();
+  } catch (e) {
+    s.aiPlan = `🎯 Daily Target: ${cal} kcal • ${p}g P • ${cb}g C • ${f}g F`;
+    box.innerText = s.aiPlan;
+    save();
+  }
 }
 
 let timerInt = null;
