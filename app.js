@@ -241,7 +241,14 @@ function draw() {
   }
   const u = i18n[s.lang || "en"];
   ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i]; });
-  document.querySelectorAll("h2, label, button").forEach(el => { if (el.children.length === 0) { const t = el.innerText.trim(); if (u.map[t]) el.innerText = u.map[t]; } });
+    document.querySelectorAll("h2, label, button").forEach(el => {
+    if (el.children.length === 0) {
+      const t = el.innerText.trim();
+      if (u.map[t]) el.innerText = u.map[t];
+      if (t.includes("Jadual Seminggu") && (s.lang || "en") === "en") el.innerText = "🗓️ Weekly Schedule";
+      if (t.includes("Weekly Schedule") && s.lang && s.lang !== "en") el.innerText = "🗓️ Jadual Seminggu";
+    }
+  });
 }
 draw();
 ["camIn", "galIn"].forEach(id => {
