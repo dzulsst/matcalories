@@ -5,6 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MatCalories 🇲🇾</title>
+  <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#090d16" />
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
   <link rel="stylesheet" href="style.css" />
@@ -77,8 +80,18 @@
         <button class="grn" id="btnBudget" onclick="budget()">Suggest 3 Meals Under RM10</button>
         <div class="box" id="bBox"></div>
       </div>
-      <div class="card">
-        <h2 id="lblQuick">⚡ Quick Tap Malaysian Staples</h2>
+            <div class="card">
+        <h2 id="lblMan">✍️ Manual Meal Entry</h2>
+        <div class="g2">
+          <div class="field"><input id="mName" placeholder="Food name (e.g. Milo Tin)" /></div>
+          <div class="field"><input type="number" id="mCal" placeholder="Calories (kcal)" /></div>
+        </div>
+        <div class="g2">
+          <div class="field"><input type="number" id="mPro" placeholder="Protein (g)" /></div>
+          <button type="button" class="grn" style="margin-top:0;" onclick="addManualMeal()" id="btnMan">+ Add Meal</button>
+        </div>
+      </div>
+      <div class="card"><h2 id="lblQuick">⚡ Quick Tap Malaysian Staples</h2>
         <button class="sec" onclick="addF('Nasi Lemak Biasa',500,14,60,22)">+ Nasi Lemak Biasa (500 kcal • 14g P)</button>
         <button class="sec" onclick="addF('Nasi Ayam Roasted',580,30,68,18)">+ Nasi Ayam Roasted (580 kcal • 30g P)</button>
         <button class="sec" onclick="addF('Roti Canai 1 pc + Dhal',320,7,45,12)">+ Roti Canai 1 pc (320 kcal • 7g P)</button>
