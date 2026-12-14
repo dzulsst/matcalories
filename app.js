@@ -207,9 +207,18 @@ function draw() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
   set("streakPill", `🔥 ${s.streak || 1}d`);
   set("scanLeft", `${Math.max(0, 3 - s.scans)}/3 scans left`);
-  set("cal", c); set("calGoal", `of ${s.g.c} kcal`);
-  set("pro", `${p} / ${s.g.p}g`); set("carb", `${cb} / ${s.g.cb}g`); set("fat", `${f} / ${s.g.f}g`);
-    const ring = document.getElementById("ring"); if (ring) { const pct = Math.min(100, Math.round((c / (s.g.c || 2000)) * 100)); ring.style.setProperty("--p", pct + "%"); ring.style.setProperty("--v", Math.round(pct * 3.6) + "deg"); }
+    set("cal", c);
+  const pct = Math.min(100, Math.round((c / (s.g.c || 2000)) * 100));
+  const ring = document.getElementById("ring");
+  if (ring) {
+    ring.style.background = `conic-gradient(#38bdf8 ${pct * 3.6}deg, #1e293b 0deg)`;
+    const sp = ring.querySelector("span"); if (sp) sp.innerText = `of ${s.g.c} kcal`;
+  }
+  const mEls = document.querySelectorAll(".macros .m b, .macros .m strong");
+  if (mEls[0]) mEls[0].innerText = `${p} / ${s.g.p}g`;
+  if (mEls[1]) mEls[1].innerText = `${cb} / ${s.g.cb}g`;
+  if (mEls[2]) mEls[2].innerText = `${f} / ${s.g.f}g`;
+
   const wg = s.waterGoal || 2500; set("waterTxt", `${s.water || 0} / ${wg} ml`);
   const wf = document.getElementById("wFill"); if (wf) wf.style.width = Math.min(100, Math.round(((s.water || 0) / wg) * 100)) + "%";
   const fLog = document.getElementById("fLog");
