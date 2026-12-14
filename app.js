@@ -117,35 +117,47 @@ function delW(i) { s.w.splice(i, 1); save(); }
 function updateMetricsUI() {
   const { w, tw, h, a, g, act, gl } = s.profile;
   const bmi = (w / ((h / 100) ** 2)).toFixed(1);
-  const bmiCat = bmi < 18.5 ? "Underweight" : bmi < 23 ? "Healthy (Asian)" : bmi < 27.5 ? "Overweight" : "Obese";
+  const bmiCat = bmi < 18.5 ? "Underweight" : bmi < 23 ? "Normal" : bmi < 27.5 ? "Overweight" : "Obese";
   const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
   const diffKg = Math.abs(w - tw);
-  document.getElementById("bmiVal").innerText = bmi; document.getElementById("bmiCat").innerText = bmiCat;
-  document.getElementById("tdeeVal").innerText = tdee + " kcal";
-  document.getElementById("etaVal").innerText = gl === "maintain" || diffKg === 0 ? "Ongoing" : `~${Math.max(1, Math.round(diffKg / 0.45))} wks`;
+  document.getElementById("bmiVal").innerText = s.aiStats?.bmi || bmi;
+  document.getElementById("bmiCat").innerText = bmiCat;
+  document.getElementById("tdeeVal").innerText = (s.aiStats?.maintenance || tdee) + " kcal";
+  document.getElementById("etaVal").innerText = s.aiStats?.timeline || (gl === "maintain" || diffKg === 0 ? "Maintained" : `~${Math.max(1, Math.round(diffKg / 0.5))} wks`);
   if (s.aiPlan) { const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = s.aiPlan; }
 }
-
 async function generateAIPlan() {
-  const w = +document.getElementById("wIn").value || 65, tw = +document.getElementById("twIn").value || w;
+  const w = +document.getElementById("wIn").value || 65, tw = +document.getElementById("twIn").value || 65;
   const h = +document.getElementById("hIn").value || 172, a = +document.getElementById("aIn").value || 17;
-  const g = document.getElementById("gIn").value, act = +document.getElementById("actIn").value || 1.55, gl = document.getElementById("goalIn").value;
+  const g = document.getElementById("gIn").value, act = +document.getElementById("actIn").value || 1.55, gl = document.getElementById("glIn").value;
   s.profile = { w, tw, h, a, g, act, gl };
   const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
-  let cal = gl === "cut" ? Math.max(g === "male" ? 1500 : 1200, tdee - 400) : gl === "bulk" ? tdee + 300 : tdee;
-  const p = Math.round(w * 1.8), f = Math.round((cal * 0.25) / 9), cb = Math.max(50, Math.round((cal - p * 4 - f * 9) / 4));
-  s.g = { c: cal, p, cb, f }; s.waterGoal = Math.round(w * 35); document.getElementById("waterGoalIn").value = s.waterGoal; save();
-  const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = "⏳ MatCalories AI is building your personalized Malaysian nutrition plan...";
+  let cal = gl === "cut" ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : gl === "bulk" ? tdee + 300 : tdee;
+  let p = Math.round(w * 1.8), f = Math.round((cal * 0.25) / 9), cb = Math.round((cal - p * 4 - f * 9) / 4);
+  s.g = { c: cal, p, cb, f }; s.waterGoal = Math.round(w * 35);
+  const box = document.getElementById("aiPlanBox"); box.style.display = "block";
+  box.innerText = "⏳ AI Coach is calculating your BMI, maintenance & timeline...";
   try {
     const tone = i18n[s.lang || "en"].tone;
     const res = await fetch("/api/gemini", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: `You are MatCalories AI Coach replying in ${tone}. User: ${a}yo ${g}, ${h}cm, ${w}kg -> ${tw}kg (${gl}), maintenance ${tdee} kcal, daily target ${cal} kcal (${p}g P, ${cb}g C, ${f}g F), water ${s.waterGoal}ml. Give a crisp 4-bullet Malaysian nutrition strategy using local foods (ayam, telur, ikan, tempeh, mamak/warung swaps).` }] }] })
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `You are a Malaysian fitness & nutrition coach replying in ${tone}. User: ${g}, ${a}yo, ${h}cm, ${w}kg -> ${tw}kg (goal: ${gl}, activity: ${act}). Return ONLY valid JSON: {"bmi":"${(w / ((h / 100) ** 2)).toFixed(1)}","maintenance":${tdee},"target_kcal":${cal},"target_protein":${p},"timeline":"~${Math.max(1, Math.round(Math.abs(w - tw) / 0.5))} wks","plan":"3 concise bullet points of Malaysian diet advice"}` }] }],
+        generationConfig: { responseMimeType: "application/json" }
+      })
     });
-    const txt = await res.text(); let d; try { d = JSON.parse(txt); } catch { box.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
-    s.aiPlan = res.ok ? `🎯 Daily Target: ${cal} kcal (${p}g P • ${cb}g C • ${f}g F)\n\n` + d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
+    const txt = await res.text();
+    let d; try { d = JSON.parse(txt); } catch { box.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+    if (!res.ok) { box.innerText = "❌ " + (d.error?.message || d.error || res.status); return; }
+    const raw = d.candidates.at(0).content.parts.at(0).text;
+    const ai = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    s.aiStats = { bmi: ai.bmi, maintenance: ai.maintenance, timeline: ai.timeline };
+    if (ai.target_kcal) s.g.c = ai.target_kcal;
+    if (ai.target_protein) s.g.p = ai.target_protein;
+    s.aiPlan = `🎯 Daily Target: ${s.g.c} kcal • ${s.g.p}g Protein\n\n${ai.plan}`;
+    box.innerText = s.aiPlan;
     save();
-  } catch (e) { box.innerText = "❌ " + e.message; }
+  } catch (e) { box.innerText = "❌ " + e.message; save(); }
 }
 
 function draw() {
