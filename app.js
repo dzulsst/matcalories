@@ -374,14 +374,16 @@ function draw() {
   }
   const u = i18n[s.lang || "en"];
   ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i]; });
-    document.querySelectorAll("h2, label, button").forEach(el => {
+      document.querySelectorAll("h2, label, button").forEach(el => {
     if (el.children.length === 0) {
-      const t = el.innerText.trim();
-      if (u.map[t]) el.innerText = u.map[t];
-      if (t.includes("Jadual Seminggu") && (s.lang || "en") === "en") el.innerText = "🗓️ Weekly Schedule";
-      if (t.includes("Weekly Schedule") && s.lang && s.lang !== "en") el.innerText = "🗓️ Jadual Seminggu";
+      const raw = el.innerText.trim();
+      const clean = raw.replace(/^[^\w+<]+/, "").trim();
+      const prefix = raw.slice(0, raw.length - clean.length);
+      if (u.map[raw]) el.innerText = u.map[raw];
+      else if (u.map[clean]) el.innerText = prefix + u.map[clean];
     }
   });
+
 }
 draw();
 ["camIn", "galIn"].forEach(id => {
