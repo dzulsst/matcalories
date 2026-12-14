@@ -137,10 +137,12 @@ async function generateAIPlan() {
   try {
     const raw = await callGemini([{ text: `Malaysian nutritionist replying in ${i18n[s.lang || "en"].tone}. User: ${g}, ${a}yo, ${h}cm, ${w}kg -> ${tw}kg (${gl}, activity ${act}). Return ONLY JSON: {"bmi":"${(w / ((h / 100) ** 2)).toFixed(1)}","maintenance":${tdee},"target_kcal":${cal},"target_protein":${p},"timeline":"~${Math.max(1, Math.round(Math.abs(w - tw) / 0.5))} wks","plan":"3 short bullet points of Malaysian diet tips"}` }], true);
     const ai = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-    s.aiStats = { bmi: ai.bmi, maintenance: ai.maintenance, timeline: ai.timeline };
-    if (ai.target_kcal) s.g.c = ai.target_kcal;
-    if (ai.target_protein) s.g.p = ai.target_protein;
-    s.aiPlan = `🎯 Daily Target: ${s.g.c} kcal • ${s.g.p}g Protein\n\n${ai.plan}`;
+        s.aiStats = { bmi: ai.bmi, maintenance: ai.maintenance, timeline: ai.timeline };
+    if (ai.target_kcal) s.g.c = +ai.target_kcal;
+    if (ai.target_protein) s.g.p = +ai.target_protein;
+    s.g.f = Math.round((s.g.c * 0.25) / 9);
+    s.g.cb = Math.max(50, Math.round((s.g.c - s.g.p * 4 - s.g.f * 9) / 4));
+    s.aiPlan = `🎯 Daily Target: ${s.g.c} kcal • ${s.g.p}g P • ${s.g.cb}g C • ${s.g.f}g F\n\n${ai.plan}`;
     box.innerText = s.aiPlan; save();
   } catch (e) { box.innerText = "❌ " + e.message; save(); }
 }
@@ -207,7 +209,7 @@ function draw() {
   set("scanLeft", `${Math.max(0, 3 - s.scans)}/3 scans left`);
   set("cal", c); set("calGoal", `of ${s.g.c} kcal`);
   set("pro", `${p} / ${s.g.p}g`); set("carb", `${cb} / ${s.g.cb}g`); set("fat", `${f} / ${s.g.f}g`);
-  const ring = document.getElementById("ring"); if (ring) ring.style.setProperty("--p", Math.min(100, Math.round((c / (s.g.c || 2000)) * 100)) + "%");
+    const ring = document.getElementById("ring"); if (ring) { const pct = Math.min(100, Math.round((c / (s.g.c || 2000)) * 100)); ring.style.setProperty("--p", pct + "%"); ring.style.setProperty("--v", Math.round(pct * 3.6) + "deg"); }
   const wg = s.waterGoal || 2500; set("waterTxt", `${s.water || 0} / ${wg} ml`);
   const wf = document.getElementById("wFill"); if (wf) wf.style.width = Math.min(100, Math.round(((s.water || 0) / wg) * 100)) + "%";
   const fLog = document.getElementById("fLog");
