@@ -124,22 +124,23 @@ function updateMetricsUI() {
   set("etaVal", s.aiStats?.timeline || (gl === "maintain" || diffKg === 0 ? "Maintained" : `~${Math.max(1, Math.round(diffKg / 0.5))} wks`));
   if (s.aiPlan) { const box = document.getElementById("aiPlanBox"); if (box) { box.style.display = "block"; box.innerText = s.aiPlan; } }
 }
+
 async function generateAIPlan() {
-    const w = +document.getElementById("wIn")?.value || 65, tw = +document.getElementById("twIn")?.value || 65;
+  const w = +document.getElementById("wIn")?.value || 65, tw = +document.getElementById("twIn")?.value || 65;
   const h = +document.getElementById("hIn")?.value || 172, a = +document.getElementById("aIn")?.value || 17;
   const g = document.getElementById("gIn")?.value || "male", act = +document.getElementById("actIn")?.value || 1.55;
   const glEl = document.getElementById("glIn") || document.getElementById("goalIn") || document.querySelector("#t-goal select:last-of-type");
   const gl = (glEl?.value || glEl?.options?.[glEl.selectedIndex]?.text || "maintain");
   s.profile = { w, tw, h, a, g, act, gl };
   const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
-    const cal = /cut|lose|fat/i.test(gl) ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : /bulk|gain|muscle/i.test(gl) ? tdee + 300 : tdee;
+  const cal = /cut|lose|fat/i.test(gl) ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : /bulk|gain|muscle/i.test(gl) ? tdee + 300 : tdee;
   const p = Math.round(w * 1.8), f = Math.round((cal * 0.25) / 9), cb = Math.round((cal - p * 4 - f * 9) / 4);
   s.g = { c: cal, p, cb, f }; s.waterGoal = Math.round(w * 35);
   const box = document.getElementById("aiPlanBox"); box.style.display = "block"; box.innerText = "⏳ Calculating your AI BMI, maintenance & timeline...";
   try {
-    const raw = await callGemini([{ text: `Malaysian nutritionist replying in ${i18n[s.lang || "en"].tone}. User: ${g}, ${a}yo, ${h}cm, ${w}kg -> ${tw}kg (${gl}, activity ${act}). Return ONLY JSON: {"bmi":"${(w / ((h / 100) ** 2)).toFixed(1)}","maintenance":${tdee},"target_kcal":${cal},"target_protein":${p},"timeline":"~${Math.max(1, Math.round(Math.abs(w - tw) / 0.5))} wks","plan":"3 short bullet points of Malaysian diet tips"}` }], true);
+    const raw = await callGemini([{ text: `Malaysian nutritionist replying in ${i18n[s.lang || "en"].tone}. User: ${g}, ${a}yo, ${h}cm, current ${w}kg -> target ${tw}kg, primary goal: "${gl}", activity ${act}. Calculate realistic BMI, daily maintenance kcal, recommended daily target_kcal for "${gl}", target_protein (g), and realistic timeline string (e.g. "~12 wks" or "Ongoing" if maintain/recomp). Return ONLY valid JSON: {"bmi":"20.5","maintenance":2200,"target_kcal":1800,"target_protein":125,"timeline":"~12 wks","plan":"3 short bullet points of Malaysian diet tips"}` }], true);
     const ai = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
-        s.aiStats = { bmi: ai.bmi, maintenance: ai.maintenance, timeline: ai.timeline };
+    s.aiStats = { bmi: ai.bmi, maintenance: ai.maintenance, timeline: ai.timeline };
     if (ai.target_kcal) s.g.c = +ai.target_kcal;
     if (ai.target_protein) s.g.p = +ai.target_protein;
     s.g.f = Math.round((s.g.c * 0.25) / 9);
