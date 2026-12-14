@@ -381,107 +381,70 @@ async function genWeekPlan() {
 }
 
 async function askCoach() {
-  const q = document.getElementById("coachQ").value.trim();
-  const box = document.getElementById("coachAns");
-  if (!q) return alert("Type a workout or form question first!");
-  box.style.display = "block";
-  box.innerText = "⏳ MatCalories Coach is thinking...";
-  try {
-    const tone = i18n[s.lang || "en"].tone;
-    const loc = document.getElementById("wLoc").value;
-    const res = await fetch("/api/gemini", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: `You are MatCalories AI Fitness & Workout Coach replying in ${tone}. User trains at ${loc}. Answer this question concisely in 3 short bullet points with safe form cues or exercise swaps: "${q}"`
-          }]
-        }]
-      })
-    });
-    const txt = await res.text();
-    let d; try { d = JSON.parse(txt); } catch { box.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
-    box.innerText = res.ok ? d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
-  } catch (e) { box.innerText = "❌ " + e.message; }
+  if (!s.favs) s.favs = [];
+if (!s.hist) s.hist = {};
+if (!s.weights) s.weights = {};
+if (s.weekPlan) { const wb = document.getElementById("weekPlanBox"); if (wb) { wb.style.display = "block"; wb.innerText = s.weekPlan; } }
+
+function saveFav(i) {
+  const m = s.f[i];
+  if (m && !s.favs.some(x => x.n === m.n)) { s.favs.push({ n: m.n, c: m.c, p: m.p, cb: m.cb || 0, f: m.f || 0 }); save(); }
 }
+function delFav(i) { s.favs.splice(i, 1); save(); }
+
 function addManualMeal() {
-  const n = document.getElementById("mName").value.trim();
-  const c = parseInt(document.getElementById("mCal").value) || 0;
-  const p = parseInt(document.getElementById("mPro").value) || 0;
+  const n = document.getElementById("mName").value.trim(), c = parseInt(document.getElementById("mCal").value) || 0, p = parseInt(document.getElementById("mPro").value) || 0;
   if (!n || c <= 0) return alert("Enter food name and calories!");
   addF(n, c, p, 0, 0);
-  document.getElementById("mName").value = "";
-  document.getElementById("mCal").value = "";
-  document.getElementById("mPro").value = "";
+  document.getElementById("mName").value = ""; document.getElementById("mCal").value = ""; document.getElementById("mPro").value = "";
+}
+
+function logWeight() {
+  const val = parseFloat(document.getElementById("logWIn").value);
+  if (!val || val < 25 || val > 250) return alert("Enter a valid weight in kg");
+  s.weights[todayStr] = val; s.profile.w = val;
+  document.getElementById("wIn").value = val; document.getElementById("logWIn").value = "";
+  save();
+}
+
+function shareFlex() {
+  let c = 0, p = 0; s.f.forEach(x => { c += x.c; p += x.p; });
+  const txt = `🔥 ${s.streak || 1}d Streak on MatCalories 🇲🇾\n🍽️ Today: ${c} / ${s.g.c} kcal • 💪 ${p}g Protein\n💧 Water: ${s.water || 0} ml\nTrack Malaysian food free: https://vercel.app`;
+  if (navigator.share) navigator.share({ title: "MatCalories 🇲🇾", text: txt });
+  else { navigator.clipboard?.writeText(txt); alert("Copied!\n\n" + txt); }
 }
 
 const fullUi = {
-  en: {
-    nav: ["📸<br>Scan", "🍜<br>Meals", "💪<br>Workout", "🎯<br>Goals", "⚙<br>Settings"],
-    map: {
-      "✍️ Tambah Makanan Manual": "✍️ Manual Meal Entry", "✍️ Key-In Makan Sendiri": "✍️ Manual Meal Entry",
-      "+ Tambah": "+ Add Meal", "+ Masuk Log": "+ Add Meal",
-      "⚡ Makanan Harian Malaysia": "⚡ Quick Tap Malaysian Staples", "⚡ Tap Terus Menu Mamak/Lokal": "⚡ Quick Tap Malaysian Staples",
-      "🍽️ Rekod Makanan Hari Ini": "🍽️ Today's Food Log", "🍽️ Apa Kau Makan Hari Ni": "🍽️ Today's Food Log",
-      "💪 Rekod Senaman Hari Ini": "💪 Today's Workout Log", "💪 Workout Kau Hari Ni": "💪 Today's Workout Log",
-      "⏱️ Pemasa Rehat": "⏱️ Rest Timer", "⏱️ Timer Rehat Set": "⏱️ Rest Timer",
-      "🤖 Pembantu Senaman AI": "🤖 AI Workout Assistant", "🤖 AI Coach Gym & Rumah": "🤖 AI Workout Assistant",
-      "Log Senaman": "Log Exercise", "Masuk Log Workout": "Log Exercise",
-      "Berat Semasa (kg)": "Current Weight (kg)", "Berat Target (kg)": "Target Weight (kg)",
-      "Umur": "Age", "Tinggi (cm)": "Height (cm)", "Jantina": "Gender", "Matlamat": "Goal",
-      "✨ Kira & Dapatkan Pelan AI": "✨ Calculate & Get AI Nutrition Plan",
-      "⚖️ Log Berat Hari Ini (kg)": "⚖️ Log Today's Weight (kg)", "Simpan Berat": "Save Weight"
-    }
-  },
-  bm: {
-    nav: ["📸<br>Imbas", "🍜<br>Makanan", "💪<br>Senaman", "🎯<br>Sasaran", "⚙<br>Tetapan"],
-    map: {
-      "✍️ Manual Meal Entry": "✍️ Tambah Makanan Manual", "✍️ Key-In Makan Sendiri": "✍️ Tambah Makanan Manual",
-      "+ Add Meal": "+ Tambah", "+ Masuk Log": "+ Tambah",
-      "⚡ Quick Tap Malaysian Staples": "⚡ Makanan Harian Malaysia", "⚡ Tap Terus Menu Mamak/Lokal": "⚡ Makanan Harian Malaysia",
-      "🍽️ Today's Food Log": "🍽️ Rekod Makanan Hari Ini", "🍽️ Apa Kau Makan Hari Ni": "🍽️ Rekod Makanan Hari Ini",
-      "💪 Today's Workout Log": "💪 Rekod Senaman Hari Ini", "💪 Workout Kau Hari Ni": "💪 Rekod Senaman Hari Ini",
-      "⏱️ Rest Timer": "⏱️ Pemasa Rehat", "⏱️ Timer Rehat Set": "⏱️ Pemasa Rehat",
-      "🤖 AI Workout Assistant": "🤖 Pembantu Senaman AI", "🤖 AI Coach Gym & Rumah": "🤖 Pembantu Senaman AI",
-      "Log Exercise": "Log Senaman", "Masuk Log Workout": "Log Senaman",
-      "Current Weight (kg)": "Berat Semasa (kg)", "Target Weight (kg)": "Berat Target (kg)",
-      "Age": "Umur", "Height (cm)": "Tinggi (cm)", "Gender": "Jantina", "Goal": "Matlamat",
-      "✨ Calculate & Get AI Nutrition Plan": "✨ Kira & Dapatkan Pelan AI",
-      "⚖️ Log Today's Weight (kg)": "⚖️ Log Berat Hari Ini (kg)", "Save Weight": "Simpan Berat"
-    }
-  },
-  mg: {
-    nav: ["📸<br>Snap", "🍜<br>Makan", "💪<br>Gym", "🎯<br>Target", "⚙<br>Setting"],
-    map: {
-      "✍️ Manual Meal Entry": "✍️ Key-In Makan Sendiri", "✍️ Tambah Makanan Manual": "✍️ Key-In Makan Sendiri",
-      "+ Add Meal": "+ Masuk Log", "+ Tambah": "+ Masuk Log",
-      "⚡ Quick Tap Malaysian Staples": "⚡ Tap Terus Menu Mamak/Lokal", "⚡ Makanan Harian Malaysia": "⚡ Tap Terus Menu Mamak/Lokal",
-      "🍽️ Today's Food Log": "🍽️ Apa Kau Makan Hari Ni", "🍽️ Rekod Makanan Hari Ini": "🍽️ Apa Kau Makan Hari Ni",
-      "💪 Today's Workout Log": "💪 Workout Kau Hari Ni", "💪 Rekod Senaman Hari Ini": "💪 Workout Kau Hari Ni",
-      "⏱️ Rest Timer": "⏱️ Timer Rehat Set", "⏱️ Pemasa Rehat": "⏱️ Timer Rehat Set",
-      "🤖 AI Workout Assistant": "🤖 AI Coach Gym & Rumah", "🤖 Pembantu Senaman AI": "🤖 AI Coach Gym & Rumah",
-      "Log Exercise": "Masuk Log Workout", "Log Senaman": "Masuk Log Workout",
-      "Current Weight (kg)": "Berat Sekarang (kg)", "Target Weight (kg)": "Target Berat (kg)",
-      "Age": "Umur", "Height (cm)": "Tinggi (cm)", "Gender": "Jantina", "Goal": "Goal Kau",
-      "✨ Calculate & Get AI Nutrition Plan": "✨ Kira & Bagi Pelan Makan AI",
-      "⚖️ Log Today's Weight (kg)": "⚖️ Log Berat Hari Ni (kg)", "Save Weight": "Simpan Berat"
-    }
-  }
+  en: { nav: ["📸<br>Scan", "🍜<br>Meals", "💪<br>Workout", "🎯<br>Goals", "⚙<br>Settings"], map: { "✍️ Tambah Makanan Manual": "✍️ Manual Meal Entry", "✍️ Key-In Makan Sendiri": "✍️ Manual Meal Entry", "+ Tambah": "+ Add Meal", "+ Masuk Log": "+ Add Meal", "⚡ Makanan Harian Malaysia": "⚡ Quick Tap Malaysian Staples", "⚡ Tap Terus Menu Mamak/Lokal": "⚡ Quick Tap Malaysian Staples", "🍽️ Rekod Makanan Hari Ini": "🍽️ Today's Food Log", "🍽️ Apa Kau Makan Hari Ni": "🍽️ Today's Food Log", "💪 Rekod Senaman Hari Ini": "💪 Today's Workout Log", "💪 Workout Kau Hari Ni": "💪 Today's Workout Log", "⏱️ Pemasa Rehat": "⏱️ Rest Timer", "⏱️ Timer Rehat Set": "⏱️ Rest Timer", "🤖 Pembantu Senaman AI": "🤖 AI Workout Assistant", "🤖 AI Coach Gym & Rumah": "🤖 AI Workout Assistant", "Log Senaman": "Log Exercise", "Masuk Log Workout": "Log Exercise", "Berat Semasa (kg)": "Current Weight (kg)", "Berat Target (kg)": "Target Weight (kg)", "Umur": "Age", "Tinggi (cm)": "Height (cm)", "Jantina": "Gender", "Matlamat": "Goal", "✨ Kira & Dapatkan Pelan AI": "✨ Calculate & Get AI Nutrition Plan", "⚖️ Log Berat Hari Ini (kg)": "⚖️ Log Today's Weight (kg)", "Simpan Berat": "Save Weight" } },
+  bm: { nav: ["📸<br>Imbas", "🍜<br>Makanan", "💪<br>Senaman", "🎯<br>Sasaran", "⚙<br>Tetapan"], map: { "✍️ Manual Meal Entry": "✍️ Tambah Makanan Manual", "✍️ Key-In Makan Sendiri": "✍️ Tambah Makanan Manual", "+ Add Meal": "+ Tambah", "+ Masuk Log": "+ Tambah", "⚡ Quick Tap Malaysian Staples": "⚡ Makanan Harian Malaysia", "⚡ Tap Terus Menu Mamak/Lokal": "⚡ Makanan Harian Malaysia", "🍽️ Today's Food Log": "🍽️ Rekod Makanan Hari Ini", "🍽️ Apa Kau Makan Hari Ni": "🍽️ Rekod Makanan Hari Ini", "💪 Today's Workout Log": "💪 Rekod Senaman Hari Ini", "💪 Workout Kau Hari Ni": "💪 Rekod Senaman Hari Ini", "⏱️ Rest Timer": "⏱️ Pemasa Rehat", "⏱️ Timer Rehat Set": "⏱️ Pemasa Rehat", "🤖 AI Workout Assistant": "🤖 Pembantu Senaman AI", "🤖 AI Coach Gym & Rumah": "🤖 Pembantu Senaman AI", "Log Exercise": "Log Senaman", "Masuk Log Workout": "Log Senaman", "Current Weight (kg)": "Berat Semasa (kg)", "Target Weight (kg)": "Berat Target (kg)", "Age": "Umur", "Height (cm)": "Tinggi (cm)", "Gender": "Jantina", "Goal": "Matlamat", "✨ Calculate & Get AI Nutrition Plan": "✨ Kira & Dapatkan Pelan AI", "⚖️ Log Today's Weight (kg)": "⚖️ Log Berat Hari Ini (kg)", "Save Weight": "Simpan Berat" } },
+  mg: { nav: ["📸<br>Snap", "🍜<br>Makan", "💪<br>Gym", "🎯<br>Target", "⚙<br>Setting"], map: { "✍️ Manual Meal Entry": "✍️ Key-In Makan Sendiri", "✍️ Tambah Makanan Manual": "✍️ Key-In Makan Sendiri", "+ Add Meal": "+ Masuk Log", "+ Tambah": "+ Masuk Log", "⚡ Quick Tap Malaysian Staples": "⚡ Tap Terus Menu Mamak/Lokal", "⚡ Makanan Harian Malaysia": "⚡ Tap Terus Menu Mamak/Lokal", "🍽️ Today's Food Log": "🍽️ Apa Kau Makan Hari Ni", "🍽️ Rekod Makanan Hari Ini": "🍽️ Apa Kau Makan Hari Ni", "💪 Today's Workout Log": "💪 Workout Kau Hari Ni", "💪 Rekod Senaman Hari Ini": "💪 Workout Kau Hari Ni", "⏱️ Rest Timer": "⏱️ Timer Rehat Set", "⏱️ Pemasa Rehat": "⏱️ Timer Rehat Set", "🤖 AI Workout Assistant": "🤖 AI Coach Gym & Rumah", "🤖 Pembantu Senaman AI": "🤖 AI Coach Gym & Rumah", "Log Exercise": "Masuk Log Workout", "Log Senaman": "Masuk Log Workout", "Current Weight (kg)": "Berat Sekarang (kg)", "Target Weight (kg)": "Target Berat (kg)", "Age": "Umur", "Height (cm)": "Tinggi (cm)", "Gender": "Jantina", "Goal": "Goal Kau", "✨ Calculate & Get AI Nutrition Plan": "✨ Kira & Bagi Pelan Makan AI", "⚖️ Log Today's Weight (kg)": "⚖️ Log Berat Hari Ni (kg)", "Save Weight": "Simpan Berat" } }
 };
 
-const prevDraw = draw;
+const baseSave = save;
+save = function () {
+  let c = 0; s.f.forEach(x => { c += x.c; });
+  s.hist[todayStr] = c;
+  baseSave();
+  syncCloud();
+};
+
+const baseDraw = draw;
 draw = function () {
-  prevDraw();
+  baseDraw();
+  document.getElementById("fLog").innerHTML = s.f.length
+    ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="fav-btn" onclick="saveFav(${i})">⭐</button><button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("")
+    : "No meals yet.";
+  const favEl = document.getElementById("favList");
+  if (favEl) favEl.innerHTML = s.favs.length ? s.favs.map((x, i) => `<div class="item"><span onclick="addF('${x.n.replace(/'/g, "")}',${x.c},${x.p},${x.cb},${x.f})" style="cursor:pointer;">+ ${x.n} (${x.c} kcal • ${x.p}g P)</span><button class="del" onclick="delFav(${i})">×</button></div>`).join("") : "Tap ⭐ on any logged meal to save it here.";
+  const chEl = document.getElementById("weekChart");
+  if (chEl) {
+    const days = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = d.toLocaleDateString("en-CA"); days.push({ lbl: d.toLocaleDateString("en-US", { weekday: "narrow" }), cal: s.hist[k] || 0, w: s.weights[k] }); }
+    const maxC = Math.max(s.g.c, ...days.map(x => x.cal), 500);
+    chEl.innerHTML = days.map(d => `<div class="bar-col"><span class="bar-lbl">${d.w ? d.w + "k" : ""}</span><div class="bar" style="height:${Math.max(6, Math.round((d.cal / maxC) * 68))}px"></div><span class="bar-lbl">${d.lbl}</span></div>`).join("");
+  }
   const u = fullUi[s.lang || "en"];
-  ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => {
-    const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i];
-  });
-  document.querySelectorAll("h2, label, button").forEach(el => {
-    if (el.children.length === 0) {
-      const t = el.innerText.trim();
-      if (u.map[t]) el.innerText = u.map[t];
-    }
-  });
+  ["navScan", "navMeals", "navWork", "navGoal", "navSet"].forEach((id, i) => { const el = document.getElementById(id); if (el) el.innerHTML = u.nav[i]; });
+  document.querySelectorAll("h2, label, button").forEach(el => { if (el.children.length === 0) { const t = el.innerText.trim(); if (u.map[t]) el.innerText = u.map[t]; } });
 };
 draw();
