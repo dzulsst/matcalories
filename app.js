@@ -1,36 +1,39 @@
-const SB_URL = ["https:/", "kalgvsppkumkldovhpkf.supabase.co"].join("/");
+const SB_URL = "https://kalgvsppkumkldovhpkf.supabase.co";
 const SB_KEY = "sb_publishable_61UZ9gQwHu3kFg4V6gk22w_USrdhkdZ";
-let sb = null;
+let sb = null, currentUser = null;
 
 const sdk = document.createElement("script");
 sdk.src = ["https:/", "cdn.jsdelivr.net", "npm", "@supabase", "supabase-js@2"].join("/");
 sdk.onload = () => {
   sb = window.supabase.createClient(SB_URL, SB_KEY);
-  sb.auth.onAuthStateChange((_e, session) => {
+  sb.auth.onAuthStateChange(async (_e, session) => {
     const el = document.getElementById("authStatus"), bIn = document.getElementById("btnGoogle"), bOut = document.getElementById("btnLogout");
-    if (!el) return;
-    if (session && session.user) {
-      el.innerText = "Signed in: " + session.user.email;
-      bIn.style.display = "none"; bOut.style.display = "block";
-    } else {
-      el.innerText = "Not signed in";
-      bIn.style.display = "block"; bOut.style.display = "none";
+    currentUser = session?.user || null;
+    if (el) {
+      el.innerText = currentUser ? "Signed in: " + currentUser.email + " ☁️" : "Not signed in";
+      bIn.style.display = currentUser ? "none" : "block";
+      bOut.style.display = currentUser ? "block" : "none";
+    }
+    if (currentUser) {
+      const { data } = await sb.from("user_data").select("state").eq("user_id", currentUser.id).maybeSingle();
+      if (data?.state) { s = { ...s, ...data.state }; localStorage.setItem("mc_v15", JSON.stringify(s)); draw(); }
+      else { syncCloud(); }
     }
   });
 };
 document.head.appendChild(sdk);
 
+async function syncCloud() {
+  if (sb && currentUser) await sb.from("user_data").upsert({ user_id: currentUser.id, state: s, updated_at: new Date().toISOString() });
+}
 async function signInGoogle() {
   if (!sb) return alert("Loading Google Sign-In, tap again in 1 second!");
   await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
 }
-async function signOutGoogle() {
-  if (sb) await sb.auth.signOut();
-  location.reload();
-}
+async function signOutGoogle() { if (sb) await sb.auth.signOut(); location.reload(); }
 
+const todayStr = new Date().toLocaleDateString("en-CA");
 
-const todayStr = new Date().toISOString().slice(0, 10);
 let s = JSON.parse(localStorage.getItem("mc_v15")) || {
   lang: "en", streak: 1, lastDate: todayStr, scanDate: todayStr, scansUsed: 0,
   water: 0, waterGoal: 2500, profile: { w: 65, tw: 60, h: 172, a: 17, g: "male", act: 1.55, gl: "cut" },
@@ -256,3 +259,79 @@ async function genWorkout() {
     box.innerHTML = list.map(ex => `<div class="item"><div><b>${ex.name}</b><div class="muted">${ex.sets}</div></div><button class="act" onclick="quickEx('${ex.name.replace(/'/g, "")}','${ex.sets.replace(/'/g, "")}')">+ Log</button></div>`).join("");
   } catch (e) { box.innerHTML = `<div class="st">❌ ${e.message}</div>`; }
 }
+if (!s.favs) s.favs = [];
+if (!s.hist) s.hist = {};
+if (!s.weights) s.weights = {};
+
+const origSave = save;
+save = function () {
+  let c = 0;
+  s.f.forEach(x => { c += x.c; });
+  s.hist[todayStr] = c;
+  origSave();
+  renderFavs();
+  renderChart();
+  syncCloud();
+};
+
+function saveFav(i) {
+  const m = s.f[i];
+  if (!m) return;
+  if (!s.favs.some(x => x.n === m.n)) {
+    s.favs.push({ n: m.n, c: m.c, p: m.p, cb: m.cb || 0, f: m.f || 0 });
+    save();
+  }
+}
+function delFav(i) { s.favs.splice(i, 1); save(); }
+
+function renderFavs() {
+  const el = document.getElementById("favList");
+  if (!el) return;
+  el.innerHTML = s.favs.length
+    ? s.favs.map((x, i) => `<div class="item"><span onclick="addF('${x.n.replace(/'/g, "")}',${x.c},${x.p},${x.cb},${x.f})" style="cursor:pointer;">+ ${x.n} (${x.c} kcal • ${x.p}g P)</span><button class="del" onclick="delFav(${i})">×</button></div>`).join("")
+    : "Tap ⭐ on any logged meal to save it here.";
+}
+
+function logWeight() {
+  const val = parseFloat(document.getElementById("logWIn").value);
+  if (!val || val < 25 || val > 250) return alert("Enter a valid weight in kg");
+  s.weights[todayStr] = val;
+  s.profile.w = val;
+  document.getElementById("wIn").value = val;
+  document.getElementById("logWIn").value = "";
+  save();
+}
+
+function renderChart() {
+  const el = document.getElementById("weekChart");
+  if (!el) return;
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = d.toLocaleDateString("en-CA");
+    days.push({ lbl: d.toLocaleDateString("en-US", { weekday: "narrow" }), cal: s.hist[k] || 0, w: s.weights[k] });
+  }
+  const maxC = Math.max(s.g.c, ...days.map(x => x.cal), 500);
+  el.innerHTML = days.map(d => {
+    const h = Math.max(6, Math.round((d.cal / maxC) * 68));
+    return `<div class="bar-col"><span class="bar-lbl">${d.w ? d.w + "k" : ""}</span><div class="bar" style="height:${h}px"></div><span class="bar-lbl">${d.lbl}</span></div>`;
+  }).join("");
+}
+
+function shareFlex() {
+  let c = 0, p = 0; s.f.forEach(x => { c += x.c; p += x.p; });
+  const txt = `🔥 ${s.streak || 1}d Streak on MatCalories 🇲🇾\n🍽️ Today: ${c} / ${s.g.c} kcal • 💪 ${p}g Protein\n💧 Water: ${s.water || 0} ml\nTrack Malaysian food free: https://vercel.app`;
+  if (navigator.share) navigator.share({ title: "MatCalories 🇲🇾", text: txt });
+  else { navigator.clipboard?.writeText(txt); alert("Copied summary to clipboard!\n\n" + txt); }
+}
+
+const origDraw = draw;
+draw = function () {
+  origDraw();
+  document.getElementById("fLog").innerHTML = s.f.length
+    ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="fav-btn" onclick="saveFav(${i})">⭐</button><button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("")
+    : "No meals yet.";
+  renderFavs();
+  renderChart();
+};
+draw();

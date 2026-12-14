@@ -61,10 +61,16 @@
         <div class="st" id="st"></div>
       </div>
 
-      <div class="card"><h2 id="lblLog">🍽️ Today's Food Log</h2><div id="fLog" class="muted">No meals yet.</div></div>
+           <div class="card"><h2 id="lblLog">🍽️ Today's Food Log</h2><div id="fLog" class="muted">No meals yet.</div>
+        <button type="button" class="share-btn" onclick="shareFlex()">🔥 Share Today's Summary</button>
+      </div>
     </div>
 
-    <div id="t-meals" class="tab">
+    <div id="t-meals" class="tab">      <div class="card">
+        <h2>⭐ My Saved Favorites</h2>
+        <div id="favList" class="muted">Tap ⭐ on any logged meal to save it here.</div>
+      </div>
+
       <div class="card">
         <h2 id="lblBudget">💸 Budget &lt;RM10 Meal Helper</h2>
         <div class="muted" id="rem">Remaining: 2000 kcal • 120g P</div>
@@ -140,7 +146,15 @@
           <div class="kpi"><b id="tdeeVal">2250</b><span>Maintenance</span></div>
           <div class="kpi"><b id="etaVal">~10 wks</b><span>Est. Timeline</span></div>
         </div>
-        <div class="box" id="aiPlanBox"></div>
+        <div class="box" id="aiPlanBox"></div>        <div class="field" style="margin-top:14px;">
+          <label>⚖️ Log Today's Weight (kg)</label>
+          <div class="g2">
+            <input type="number" step="0.1" id="logWIn" placeholder="e.g. 64.5" />
+            <button type="button" class="pick" style="margin-top:0;" onclick="logWeight()">Save Weight</button>
+          </div>
+        </div>
+        <div class="chart" id="weekChart"></div>
+
       </div>
     </div>
 
