@@ -126,11 +126,11 @@ function updateMetricsUI() {
 }
 
 async function generateAIPlan() {
-  const w = +document.getElementById("wIn")?.value || 65, tw = +document.getElementById("twIn")?.value || 65;
-  const h = +document.getElementById("hIn")?.value || 172, a = +document.getElementById("aIn")?.value || 17;
-  const g = document.getElementById("gIn")?.value || "male", act = +document.getElementById("actIn")?.value || 1.55;
-  const glEl = document.getElementById("glIn") || document.getElementById("goalIn") || document.querySelector("#t-goal select:last-of-type");
-  const gl = (glEl?.value || glEl?.options?.[glEl.selectedIndex]?.text || "maintain");
+    const val = (a, b, def) => (document.getElementById(a) || document.getElementById(b))?.value || def;
+  const w = +val("wIn", "w", 65), tw = +val("twIn", "tw", 65), h = +val("hIn", "h", 172), a = +val("aIn", "a", 17);
+  const g = val("gIn", "g", "male"), act = +val("actIn", "act", 1.55);
+  const glEl = document.getElementById("glIn") || document.getElementById("gl") || document.getElementById("goalIn");
+  const gl = glEl?.value || glEl?.options?.[glEl.selectedIndex]?.text || "maintain";
   s.profile = { w, tw, h, a, g, act, gl };
   const tdee = Math.round(((10 * w) + (6.25 * h) - (5 * a) + (g === "male" ? 5 : -161)) * act);
   const cal = /cut|lose|fat/i.test(gl) ? Math.max(g === "male" ? 1500 : 1200, tdee - 450) : /bulk|gain|muscle/i.test(gl) ? tdee + 300 : tdee;
