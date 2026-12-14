@@ -87,8 +87,8 @@ async function callGemini(parts, jsonMode = false) {
 
 async function scan() {
   if (s.scans >= 3) return alert("Daily limit reached (3/3 free AI scans)! Use Quick Tap or Manual Entry, or come back tomorrow.");
-  const file = document.getElementById("camIn")?.files?.[0] || document.getElementById("galIn")?.files?.[0];
-  const note = document.getElementById("fNote")?.value.trim() || "";
+  const file = (document.getElementById("cam") || document.getElementById("camIn"))?.files?.[0] || (document.getElementById("gal") || document.getElementById("galIn"))?.files?.[0];
+const note = (document.getElementById("note") || document.getElementById("fNote"))?.value.trim() || "";
   if (!file && !note) return alert("Snap a photo or type your Malaysian dish first!");
   const out = document.getElementById("scanOut"); out.style.display = "block"; out.innerHTML = "⏳ Scanning Malaysian dish...";
   try {
@@ -98,9 +98,7 @@ async function scan() {
     const m = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
     s.scans++; addF(m.name, m.calories, m.protein, m.carbs, m.fat);
     out.innerHTML = `<b>✅ ${m.name}</b> — ${m.calories} kcal • ${m.protein}g P • ${m.carbs}g C • ${m.fat}g F<br><span class="muted">💡 ${m.tip || ""}</span>`;
-    if (document.getElementById("camIn")) document.getElementById("camIn").value = "";
-    if (document.getElementById("galIn")) document.getElementById("galIn").value = "";
-    if (document.getElementById("fNote")) document.getElementById("fNote").value = "";
+    ["cam", "camIn", "gal", "galIn", "note", "fNote"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   } catch (e) { out.innerText = "❌ " + e.message; }
 }
 
