@@ -335,3 +335,61 @@ draw = function () {
   renderChart();
 };
 draw();
+if (s.weekPlan) {
+  const wb = document.getElementById("weekPlanBox");
+  if (wb) { wb.style.display = "block"; wb.innerText = s.weekPlan; }
+}
+
+async function genWeekPlan() {
+  const box = document.getElementById("weekPlanBox");
+  const loc = document.getElementById("wLoc").value;
+  box.style.display = "block";
+  box.innerText = "⏳ Building your 7-day Jadual Seminggu...";
+  try {
+    const tone = i18n[s.lang || "en"].tone;
+    const { w, tw, gl } = s.profile;
+    const res = await fetch("/api/gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `You are MatCalories AI Workout Coach replying in ${tone}. Create a crisp 7-day weekly workout schedule (Mon–Sun / Isnin–Ahad) for ${loc}. User: ${w}kg -> ${tw}kg (goal: ${gl}). Format each day cleanly on 1 line with target muscles & key exercises, plus 1–2 active rest days.`
+          }]
+        }]
+      })
+    });
+    const txt = await res.text();
+    let d; try { d = JSON.parse(txt); } catch { box.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+    if (!res.ok) { box.innerText = "❌ " + (d.error?.message || d.error || res.status); return; }
+    s.weekPlan = d.candidates.at(0).content.parts.at(0).text.trim();
+    box.innerText = s.weekPlan;
+    save();
+  } catch (e) { box.innerText = "❌ " + e.message; }
+}
+
+async function askCoach() {
+  const q = document.getElementById("coachQ").value.trim();
+  const box = document.getElementById("coachAns");
+  if (!q) return alert("Type a workout or form question first!");
+  box.style.display = "block";
+  box.innerText = "⏳ MatCalories Coach is thinking...";
+  try {
+    const tone = i18n[s.lang || "en"].tone;
+    const loc = document.getElementById("wLoc").value;
+    const res = await fetch("/api/gemini", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text: `You are MatCalories AI Fitness & Workout Coach replying in ${tone}. User trains at ${loc}. Answer this question concisely in 3 short bullet points with safe form cues or exercise swaps: "${q}"`
+          }]
+        }]
+      })
+    });
+    const txt = await res.text();
+    let d; try { d = JSON.parse(txt); } catch { box.innerText = "❌ Server error: " + txt.slice(0, 60); return; }
+    box.innerText = res.ok ? d.candidates.at(0).content.parts.at(0).text.trim() : "❌ " + (d.error?.message || d.error || res.status);
+  } catch (e) { box.innerText = "❌ " + e.message; }
+}
