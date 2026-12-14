@@ -234,12 +234,26 @@ const note = (document.getElementById("note") || document.getElementById("fNote"
   } catch (e) { out.innerText = "❌ " + e.message; }
 }
 
+function fmtAI(t) {
+  return String(t || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\*(.+?)\*/g, "<i>$1</i>")
+    .replace(/^\s*[\*\-]\s+/gm, "• ");
+}
+
 async function budget() {
   const rm = document.getElementById("bRm")?.value || "10";
   const pref = document.getElementById("bType")?.value || document.getElementById("bPref")?.value || "High Protein";
-  const box = document.getElementById("bOut"); box.style.display = "block"; box.innerText = "⏳ Finding Malaysian meals under RM" + rm + "...";
+  const box = document.getElementById("bBox") || document.getElementById("bOut");
+  if (!box) return;
+  box.style.display = "block";
+  box.innerText = s.lang === "en" ? `⏳ Finding Malaysian meals under RM${rm}...` : `⏳ Mencari menu bawah RM${rm}...`;
   try {
-    box.innerText = await callGemini([{ text: `Suggest 3 real Malaysian meals (mamak/warung/mixed rice) under RM${rm} focused on ${pref} in ${i18n[s.lang || "en"].tone}. Include estimated price, calories & protein per meal.` }]);
+    let c = 0, p = 0; s.f.forEach(x => { c += x.c; p += x.p; });
+    const remC = Math.max(300, s.g.c - c), remP = Math.max(20, s.g.p - p);
+    const ans = await callGemini([{ text: `Suggest 3 real Malaysian meals (mamak/warung/mixed rice) under RM${rm} focused on ${pref} (user has ~${remC} kcal & ${remP}g protein left today) in ${i18n[s.lang || "en"].tone}. Include estimated price, calories & protein per meal.` }]);
+    box.innerHTML = fmtAI(ans);
   } catch (e) { box.innerText = "❌ " + e.message; }
 }
 
@@ -254,7 +268,7 @@ function updateMetricsUI() {
   set("bmiCat", bmiCat);
   set("tdeeVal", (s.aiStats?.maintenance || tdee) + " kcal");
   set("etaVal", s.aiStats?.timeline || (gl === "maintain" || diffKg === 0 ? "Maintained" : `~${Math.max(1, Math.round(diffKg / 0.5))} wks`));
-  if (s.aiPlan) { const box = document.getElementById("aiPlanBox"); if (box) { box.style.display = "block"; box.innerText = s.aiPlan; } }
+    if (s.aiPlan) { const box = document.getElementById("aiPlanBox"); if (box) { box.style.display = "block"; box.innerHTML = fmtAI(s.aiPlan); } }
 }
 
 async function generateAIPlan() {
@@ -288,7 +302,7 @@ async function generateAIPlan() {
   try {
     const tips = await callGemini([{ text: `Malaysian nutritionist replying in ${i18n[s.lang || "en"].tone}. User goal: "${gl}" (${cal} kcal/day, ${p}g protein, maintenance ${tdee} kcal, ${w}kg -> ${tw}kg). Give ONLY 3 short, practical bullet points of Malaysian food advice for this exact calorie target.` }]);
     s.aiPlan = `🎯 Daily Target: ${cal} kcal • ${p}g P • ${cb}g C • ${f}g F\n\n${tips}`;
-    box.innerText = s.aiPlan;
+    box.innerHTML = fmtAI(s.aiPlan); save();
     save();
   } catch (e) {
     s.aiPlan = `🎯 Daily Target: ${cal} kcal • ${p}g P • ${cb}g C • ${f}g F`;
@@ -326,7 +340,7 @@ async function genWeekPlan() {
   box.style.display = "block"; box.innerText = s.lang === "en" ? "⏳ Building 7-day weekly schedule..." : "⏳ Menjana jadual seminggu...";
   try {
     s.weekPlan = await callGemini([{ text: `You are MatCalories Workout Coach writing ${langRule}. Create a 7-day weekly workout schedule (Monday to Sunday) for ${loc} (${s.profile.w}kg -> ${s.profile.tw}kg, goal: ${s.profile.gl}). Format 1 clean line per day plus 1-2 rest days.` }]);
-    box.innerText = s.weekPlan; save();
+    box.innerHTML = fmtAI(s.weekPlan); save();
   } catch (e) { box.innerText = "❌ " + e.message; }
 }
 
@@ -335,7 +349,7 @@ async function askCoach() {
   if (!q) return alert("Type a workout question first!");
   box.style.display = "block"; box.innerText = "⏳ Coach is thinking...";
   try {
-    box.innerText = await callGemini([{ text: `MatCalories Coach in ${i18n[s.lang || "en"].tone} (${document.getElementById("wLoc").value}). Answer concisely in 3 short bullet points: "${q}"` }]);
+    box.innerHTML = fmtAI(await callGemini([{ text: `MatCalories Coach in ${i18n[s.lang || "en"].tone} (${document.getElementById("wLoc").value}). Answer concisely in 3 short bullet points: "${q}"` }]));
   } catch (e) { box.innerText = "❌ " + e.message; }
 }
 
