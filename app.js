@@ -84,13 +84,13 @@ async function callGemini(parts, jsonMode = false) {
   if (!res.ok) throw new Error(d.error?.message || d.error || "Error " + res.status);
   return d.candidates.at(0).content.parts.at(0).text.trim();
 }
-
+function chip(t) { const el = document.getElementById("note"); if (el) el.value = (el.value ? el.value + ", " : "") + t; }
 async function scan() {
   if (s.scans >= 3) return alert("Daily limit reached (3/3 free AI scans)! Use Quick Tap or Manual Entry, or come back tomorrow.");
   const file = (document.getElementById("cam") || document.getElementById("camIn"))?.files?.[0] || (document.getElementById("gal") || document.getElementById("galIn"))?.files?.[0];
 const note = (document.getElementById("note") || document.getElementById("fNote"))?.value.trim() || "";
   if (!file && !note) return alert("Snap a photo or type your Malaysian dish first!");
-  const out = document.getElementById("scanOut"); out.style.display = "block"; out.innerHTML = "⏳ Scanning Malaysian dish...";
+  const out = document.getElementById("st") || document.getElementById("scanOut"); out.style.display = "block"; out.innerHTML = "⏳ Scanning Malaysian dish...";
   try {
     const parts = [{ text: `You are a Malaysian nutritionist (MyFCD accurate). Reply in ${i18n[s.lang || "en"].tone}. Analyze this meal${note ? " (" + note + ")" : ""}. Return ONLY JSON: {"name":"Dish Name","calories":650,"protein":30,"carbs":70,"fat":25,"tip":"1 short Malaysian healthy swap tip"}` }];
     if (file) parts.push({ inline_data: { mime_type: "image/jpeg", data: await compressImg(file) } });
@@ -98,7 +98,7 @@ const note = (document.getElementById("note") || document.getElementById("fNote"
     const m = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
     s.scans++; addF(m.name, m.calories, m.protein, m.carbs, m.fat);
     out.innerHTML = `<b>✅ ${m.name}</b> — ${m.calories} kcal • ${m.protein}g P • ${m.carbs}g C • ${m.fat}g F<br><span class="muted">💡 ${m.tip || ""}</span>`;
-    ["cam", "camIn", "gal", "galIn", "note", "fNote"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    ["cam", "camIn", "gal", "galIn", "note", "fNote"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; }); const p = document.getElementById("prev"); if (p) p.style.display = "none";
   } catch (e) { out.innerText = "❌ " + e.message; }
 }
 
@@ -229,3 +229,11 @@ function draw() {
   document.querySelectorAll("h2, label, button").forEach(el => { if (el.children.length === 0) { const t = el.innerText.trim(); if (u.map[t]) el.innerText = u.map[t]; } });
 }
 draw();
+["camIn", "galIn"].forEach(id => {
+  const inp = document.getElementById(id);
+  if (inp) inp.onchange = () => {
+    const f = inp.files?.[0], prev = document.getElementById("prev");
+    if (f && prev) { prev.src = URL.createObjectURL(f); prev.style.display = "block"; }
+  };
+});
+const analyze = scan, scanFood = scan;
