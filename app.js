@@ -355,7 +355,7 @@ async function askCoach() {
 
 function shareFlex() {
   let c = 0, p = 0; s.f.forEach(x => { c += x.c; p += x.p; });
-  const txt = `🔥 ${s.streak || 1}d Streak on MatCalories 🇲🇾\n🍽️ Today: ${c} / ${s.g.c} kcal • 💪 ${p}g Protein\n💧 Water: ${s.water || 0} ml\nTrack Malaysian food free: https://vercel.app`;
+  const txt = `🔥 ${s.streak || 1}d Streak on MatCalories 🇲🇾\n🍽️ Today: ${c} / ${s.g.c} kcal • 💪 ${p}g Protein\n💧 Water: ${s.water || 0} ml\nTrack Malaysian food free: https://matcalories.vercel.app`;
   if (navigator.share) navigator.share({ title: "MatCalories 🇲🇾", text: txt });
   else { navigator.clipboard?.writeText(txt); alert("Copied!\n\n" + txt); }
 }
