@@ -185,6 +185,7 @@ function go(id, btn) {
 }
 function setLang(l) { s.lang = l; save(); }
 function addWater(ml) { s.water = Math.max(0, (s.water || 0) + ml); save(); }
+function updateWaterGoal() { const v = +document.getElementById("waterGoalIn")?.value; if (v >= 500 && v <= 10000) { s.waterGoal = v; save(); } }
 function addF(n, c, p, cb = 0, f = 0) { s.f.push({ n, c: +c, p: +p, cb: +cb, f: +f }); save(); }
 function editF(i) { const c = prompt("Calories:", s.f[i].c), p = prompt("Protein (g):", s.f[i].p); if (c !== null) { s.f[i].c = Math.max(0, +c || 0); s.f[i].p = Math.max(0, +p || 0); save(); } }
 function delF(i) { s.f.splice(i, 1); save(); }
@@ -216,12 +217,20 @@ async function callGemini(parts, jsonMode = false) {
   if (!res.ok) throw new Error(d.error?.message || d.error || "Error " + res.status);
   return d.candidates.at(0).content.parts.at(0).text.trim();
 }
-function chip(t) { const el = document.getElementById("note"); if (el) el.value = (el.value ? el.value + ", " : "") + t; }
+function chip(btn, t) {
+  const txt = typeof btn === "string" ? btn : t;
+  if (btn?.classList) btn.classList.toggle("on");
+  const el = document.getElementById("note");
+  if (el && txt) el.value = (el.value ? el.value + ", " : "") + txt;
+}
 async function scan() {
   if (s.scans >= 3) return alert("Daily limit reached (3/3 free AI scans)! Use Quick Tap or Manual Entry, or come back tomorrow.");
   const file = (document.getElementById("cam") || document.getElementById("camIn"))?.files?.[0] || (document.getElementById("gal") || document.getElementById("galIn"))?.files?.[0];
-const note = (document.getElementById("note") || document.getElementById("fNote"))?.value.trim() || "";
+  const note = (document.getElementById("note") || document.getElementById("fNote"))?.value.trim() || "";
   if (!file && !note) return alert("Snap a photo or type your Malaysian dish first!");
+  const btn = document.getElementById("btnScan");
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
   const out = document.getElementById("st") || document.getElementById("scanOut"); out.style.display = "block"; out.innerHTML = "⏳ Scanning Malaysian dish...";
   try {
     const parts = [{ text: `You are a Malaysian nutritionist (MyFCD accurate). Reply in ${i18n[s.lang || "en"].tone}. Analyze this meal${note ? " (" + note + ")" : ""}. Return ONLY JSON: {"name":"Dish Name","calories":650,"protein":30,"carbs":70,"fat":25,"tip":"1 short Malaysian healthy swap tip"}` }];
@@ -230,8 +239,11 @@ const note = (document.getElementById("note") || document.getElementById("fNote"
     const m = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
     s.scans++; addF(m.name, m.calories, m.protein, m.carbs, m.fat);
     out.innerHTML = `<b>✅ ${m.name}</b> — ${m.calories} kcal • ${m.protein}g P • ${m.carbs}g C • ${m.fat}g F<br><span class="muted">💡 ${m.tip || ""}</span>`;
-    ["cam", "camIn", "gal", "galIn", "note", "fNote"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; }); const p = document.getElementById("prev"); if (p) p.style.display = "none";
+    ["cam", "camIn", "gal", "galIn", "note", "fNote"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    document.querySelectorAll(".chip.on").forEach(el => el.classList.remove("on"));
+    const p = document.getElementById("prev"); if (p) p.style.display = "none";
   } catch (e) { out.innerText = "❌ " + e.message; }
+  finally { if (btn) btn.disabled = false; }
 }
 
 function fmtAI(t) {
@@ -355,7 +367,7 @@ async function askCoach() {
 
 function shareFlex() {
   let c = 0, p = 0; s.f.forEach(x => { c += x.c; p += x.p; });
-  const txt = `🔥 ${s.streak || 1}d Streak on MatCalories 🇲🇾\n🍽️ Today: ${c} / ${s.g.c} kcal • 💪 ${p}g Protein\n💧 Water: ${s.water || 0} ml\nTrack Malaysian food free: https://matcalories.vercel.app`;
+    const txt = `🔥 ${s.streak || 1}d Streak on MatCalories 🇲🇾\n🍽️ Today: ${c} / ${s.g.c} kcal • 💪 ${p}g Protein\n💧 Water: ${s.water || 0} ml\nTrack Malaysian food free: https://matcalories.vercel.app`;
   if (navigator.share) navigator.share({ title: "MatCalories 🇲🇾", text: txt });
   else { navigator.clipboard?.writeText(txt); alert("Copied!\n\n" + txt); }
 }
@@ -385,6 +397,7 @@ function draw() {
   if (mEls[2]) mEls[2].innerText = `${f} / ${s.g.f}g`;
 
   const wg = s.waterGoal || 2500; set("waterTxt", `${s.water || 0} / ${wg} ml`);
+    set("rem", `Remaining: ${Math.max(0, (s.g.c || 2000) - c)} kcal • ${Math.max(0, (s.g.p || 120) - p)}g P`);
   const wf = document.getElementById("wFill"); if (wf) wf.style.width = Math.min(100, Math.round(((s.water || 0) / wg) * 100)) + "%";
   const fLog = document.getElementById("fLog");
   if (fLog) fLog.innerHTML = s.f.length ? s.f.map((x, i) => `<div class="item"><span>${x.n}</span><span>${x.c} kcal • ${x.p}g P <button class="fav-btn" onclick="saveFav(${i})">⭐</button><button class="act" onclick="editF(${i})">✎</button><button class="del" onclick="delF(${i})">×</button></span></div>`).join("") : "No meals yet.";
